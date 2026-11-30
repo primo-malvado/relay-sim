@@ -62,6 +62,22 @@ switches retain their saved state and cannot be operated from the box, so leave
 test switches and lamps out if you want to connect them externally. Components
 can also contain other custom components.
 
+To edit a saved definition, stop the simulation, select one of its boxes on
+the workbench and choose **Edit definition** in Properties. The definition
+opens in a tab; select a nested custom component and repeat to open it in
+another tab. Switch between tabs without losing unfinished changes. Edit its
+contents on the workbench, then choose **Save definition** or **Cancel
+editing** to close that tab. Save or cancel nested tabs before closing their
+parent. Stop the simulation before switching tabs.
+Saving updates every matching instance in the current circuit, including
+instances inside other custom components, and updates the browser library.
+Updates are also reflected in other open drafts without saving their own
+unfinished changes.
+The current circuit is also saved in the browser; use **Save** afterwards to
+export the updated circuit file. Existing terminal connections are preserved.
+A terminal cannot be removed while it is connected in the circuit or exposed
+or connected by another saved component; disconnect it first.
+
 Use the download button beside a saved component to export only that grouped
 circuit as JSON. Choose **Load grouped circuit** in the sidebar to import the
 file; the grouped circuit is added to the workbench and the local library.

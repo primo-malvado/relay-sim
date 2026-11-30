@@ -173,6 +173,21 @@ interface WireRoute {
 
 type Selection = { kind: 'component'; id: string } | { kind: 'wire'; id: string } | null;
 
+interface CircuitTabState {
+  id: number;
+  components: CircuitComponent[];
+  wires: CircuitWire[];
+  projectName: string;
+  selected: Selection;
+  tool: ToolMode;
+  relayDelayMultiplier: RelayDelayMultiplier;
+}
+
+type CircuitTab = CircuitTabState & (
+  | { original: null; parentId: null }
+  | { original: CustomDefinition; parentId: number }
+);
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -259,6 +274,9 @@ export class App implements OnInit, OnDestroy {
   customEditorOpen = false;
   customName = '';
   customSelection = new Set<string>();
+  circuitTabs: CircuitTab[] = [];
+  activeTabId = 0;
+  private nextTabId = 1;
   private simulationItems: CircuitComponent[] = [];
   private readonly internalItems = new Map<string, CircuitComponent>();
   private simulationBridges: CircuitEdge[] = [];
@@ -315,6 +333,11 @@ export class App implements OnInit, OnDestroy {
 
   get selectedComponent(): CircuitComponent | undefined {
     return this.selected?.kind === 'component' ? this.getComponent(this.selected.id) : undefined;
+  }
+
+  get editingCustom(): (CircuitTabState & { original: CustomDefinition; parentId: number }) | null {
+    const tab = this.circuitTabs.find((entry) => entry.id === this.activeTabId);
+    return tab && tab.original !== null ? tab : null;
   }
 
   get selectedWire(): CircuitWire | undefined {
@@ -374,7 +397,8 @@ export class App implements OnInit, OnDestroy {
     const editing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
-      this.saveProject();
+      if (this.editingCustom) this.saveCustomDefinitionEdits();
+      else this.saveProject();
     } else if (!editing && (event.key === 'Delete' || event.key === 'Backspace')) {
       this.deleteSelection();
     } else if (!editing && event.key === 'Escape') {
@@ -464,7 +488,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   openCustomEditor(): void {
-    if (this.running || !this.components.length) {
+    if (this.running || this.circuitTabs.length || !this.components.length) {
       this.showToast('Stop the simulation and add components first.');
       return;
     }
@@ -535,6 +559,261 @@ export class App implements OnInit, OnDestroy {
     this.showToast('Component saved to the library.');
   }
 
+  editCustomDefinition(item: CircuitComponent): void {
+    if (this.running || item.type !== 'custom' || !item.custom) {
+      this.showToast('Stop the simulation before editing a custom component.');
+      return;
+    }
+    const definition = item.custom;
+    if (!this.circuitTabs.length) {
+      this.circuitTabs = [{
+        id: 0,
+        original: null,
+        parentId: null,
+        components: this.components,
+        wires: this.wires,
+        projectName: this.projectName,
+        selected: this.selected,
+        tool: this.tool,
+        relayDelayMultiplier: this.relayDelayMultiplier,
+      }];
+    }
+    const existing = this.circuitTabs.find((tab) => tab.original?.id === definition.id &&
+      this.sameCustomDefinition(tab.original, definition));
+    if (existing) {
+      this.switchCircuitTab(existing.id);
+      return;
+    }
+    this.captureActiveTab();
+    const tab: CircuitTab = {
+      id: this.nextTabId++,
+      parentId: this.activeTabId,
+      original: structuredClone(definition),
+      components: structuredClone(definition.components),
+      wires: structuredClone(definition.wires),
+      projectName: definition.name,
+      selected: null,
+      tool: 'select',
+      relayDelayMultiplier: this.relayDelayMultiplier,
+    };
+    this.circuitTabs = [...this.circuitTabs, tab];
+    this.fileMenuOpen = false;
+    this.examplesOpen = false;
+    this.activateCircuitTab(tab);
+    const ids = [...this.components.map((entry) => entry.id), ...this.wires.map((wire) => wire.id)]
+      .map((id) => Number(id.split('-').pop())).filter(Number.isFinite);
+    if (ids.length) this.idCounter = Math.max(this.idCounter, ...ids.map((id) => id + 1));
+  }
+
+  private captureActiveTab(): void {
+    const tab = this.circuitTabs.find((entry) => entry.id === this.activeTabId);
+    if (!tab) return;
+    Object.assign(tab, {
+      components: this.components,
+      wires: this.wires,
+      projectName: this.projectName,
+      selected: this.selected,
+      tool: this.tool,
+      relayDelayMultiplier: this.relayDelayMultiplier,
+    });
+  }
+
+  switchCircuitTab(id: number): void {
+    if (id === this.activeTabId) return;
+    if (this.running) {
+      this.showToast('Stop the simulation before switching circuits.');
+      return;
+    }
+    const tab = this.circuitTabs.find((entry) => entry.id === id);
+    if (!tab) return;
+    this.captureActiveTab();
+    this.activateCircuitTab(tab);
+  }
+
+  private activateCircuitTab(tab: CircuitTab): void {
+    this.stopClockTimers();
+    this.clearRelayTransitions();
+    this.internalItems.clear();
+    this.running = false;
+    this.activeTabId = tab.id;
+    this.components = tab.components;
+    this.wires = tab.wires;
+    this.projectName = tab.projectName;
+    this.selected = tab.selected;
+    this.connectingFrom = null;
+    this.dragState = null;
+    this.terminalDrag = null;
+    this.relayDelayMultiplier = tab.relayDelayMultiplier;
+    this.setTool(tab.tool);
+  }
+
+  private closeActiveCustomTab(): void {
+    const session = this.editingCustom;
+    if (!session) return;
+    const parent = this.circuitTabs.find((tab) => tab.id === session.parentId);
+    this.circuitTabs = this.circuitTabs.filter((tab) => tab.id !== session.id);
+    if (parent) this.activateCircuitTab(parent);
+    if (this.circuitTabs.length === 1) this.circuitTabs = [];
+  }
+
+  private hasChildTabs(id: number): boolean {
+    return this.circuitTabs.some((tab) => tab.parentId === id);
+  }
+
+  cancelCustomDefinitionEdits(): void {
+    const session = this.editingCustom;
+    if (!session) return;
+    if (this.hasChildTabs(session.id)) {
+      this.showToast('Save or cancel the nested circuit tabs first.');
+      return;
+    }
+    if (!window.confirm('Discard changes to this custom component?')) return;
+    this.closeActiveCustomTab();
+    this.showToast('Custom component edits discarded.');
+  }
+
+  saveCustomDefinitionEdits(): void {
+    const session = this.editingCustom;
+    if (!session) return;
+    if (this.running) {
+      this.showToast('Stop the simulation before saving the custom component.');
+      return;
+    }
+    if (this.hasChildTabs(session.id)) {
+      this.showToast('Save or cancel the nested circuit tabs first.');
+      return;
+    }
+    if (this.customLibraryReadFailed) {
+      this.showToast('The saved component library could not be read; it was not overwritten.');
+      return;
+    }
+    const name = this.projectName.trim();
+    const componentsById = new Map(this.components.map((item) => [item.id, item]));
+    const ports: CustomPort[] = [];
+    for (const port of session.original.ports) {
+      const item = componentsById.get(port.endpoint.id);
+      if (!item || !this.getPins(item).some((pin) => pin.side === port.endpoint.side)) continue;
+      if (item.type === 'input' || item.type === 'output') {
+        ports.push({ ...port, name: item.label.trim() });
+      } else {
+        ports.push(structuredClone(port));
+      }
+    }
+    const usedIds = new Set(session.original.ports.map((port) => port.id));
+    for (const item of this.components) {
+      if (item.type !== 'input' && item.type !== 'output') continue;
+      const side = item.type === 'input' ? 'right' : 'left';
+      if (ports.some((port) => port.endpoint.id === item.id)) continue;
+      let index = 0;
+      while (usedIds.has(`port-${index}`)) index++;
+      const id = `port-${index}`;
+      usedIds.add(id);
+      ports.push({ id, name: item.label.trim(), direction: item.type, endpoint: { id: item.id, side } });
+    }
+    const replacement: CustomDefinition = {
+      id: session.original.id,
+      name,
+      components: structuredClone(this.components),
+      wires: structuredClone(this.wires),
+      ports,
+    };
+    if (!this.isCustomDefinition(replacement)) {
+      this.showToast('Choose a name and at least one valid, named terminal.');
+      return;
+    }
+    const matchingIds = new Set([session.original.id]);
+    if (this.customLibrary.some((entry) => entry.id === session.original.id &&
+        !this.sameCustomDefinition(entry, session.original))) {
+      for (const entry of this.customLibrary) {
+        if (this.sameCustomDefinition(entry, session.original)) matchingIds.add(entry.id);
+      }
+    }
+    const matches = (definition: CustomDefinition): boolean =>
+      matchingIds.has(definition.id) && this.sameCustomDefinition(definition, session.original);
+    const containsTarget = (items: CircuitComponent[]): boolean => items.some((item) =>
+      item.type === 'custom' && !!item.custom && (matches(item.custom) || containsTarget(item.custom.components)));
+    if (containsTarget(replacement.components)) {
+      this.showToast('A component cannot contain itself, directly or indirectly.');
+      return;
+    }
+    const removed = new Set(session.original.ports.filter((port) =>
+      !ports.some((entry) => entry.id === port.id)).map((port) => port.id));
+    const hasConnectedRemovedPort = (items: CircuitComponent[], wires: CircuitWire[], parentPorts: CustomPort[]): boolean => {
+      for (const item of items) {
+        if (item.type !== 'custom' || !item.custom) continue;
+        if (matches(item.custom) &&
+            (wires.some((wire) => [wire.from, wire.to].some((end) => end.id === item.id && removed.has(end.side))) ||
+             parentPorts.some((port) => port.endpoint.id === item.id && removed.has(port.endpoint.side)))) return true;
+        if (hasConnectedRemovedPort(item.custom.components, item.custom.wires, item.custom.ports)) return true;
+      }
+      return false;
+    };
+    if (removed.size && (this.circuitTabs.some((tab) => tab.id !== session.id &&
+          hasConnectedRemovedPort(tab.components, tab.wires, tab.original?.ports ?? [])) ||
+        this.customLibrary.some((entry) => hasConnectedRemovedPort(entry.components, entry.wires, entry.ports)))) {
+      this.showToast('A removed terminal is connected. Disconnect it from all circuits before saving.');
+      return;
+    }
+    const updateDefinition = (definition: CustomDefinition): CustomDefinition => {
+      if (matches(definition)) return { ...replacement, id: definition.id };
+      return { ...definition, components: updateComponents(definition.components) };
+    };
+    const updateComponents = (items: CircuitComponent[]): CircuitComponent[] => items.map((item) => {
+      if (item.type !== 'custom' || !item.custom) return item;
+      const isTarget = matches(item.custom);
+      return {
+        ...item,
+        label: isTarget && item.label === session.original.name ? name : item.label,
+        custom: updateDefinition(item.custom),
+      };
+    });
+    const updatedTabs: CircuitTab[] = this.circuitTabs.map((tab) => {
+      if (tab.id === session.id) return tab;
+      if (tab.original === null) return { ...tab, components: updateComponents(tab.components) };
+      return { ...tab, original: updateDefinition(tab.original), components: updateComponents(tab.components) };
+    });
+    const projectTab = updatedTabs.find((tab) => tab.original === null);
+    if (!projectTab) {
+      this.showToast('The original circuit is unavailable; changes were not applied.');
+      return;
+    }
+    const updatedLibrary = this.customLibrary.map(updateDefinition);
+    if (!this.customLibrary.some(matches)) updatedLibrary.push(replacement);
+    if (updatedLibrary.some((entry) => !this.isCustomDefinition(entry)) ||
+        updatedTabs.some((tab) => tab.id !== session.id &&
+          tab.components.some((item) => item.type === 'custom' && !this.isCustomDefinition(item.custom)))) {
+      this.showToast('The edited component would make a containing circuit invalid.');
+      return;
+    }
+    let previousProject: string | null;
+    let project: string;
+    try {
+      previousProject = localStorage.getItem('rele-lab-project');
+      project = JSON.stringify(this.projectData(projectTab.components, projectTab.wires, projectTab.projectName, projectTab.relayDelayMultiplier));
+      localStorage.setItem('rele-lab-project', project);
+    } catch {
+      this.showToast('The edited circuit could not be saved in the browser.');
+      return;
+    }
+    try {
+      this.saveCustomLibrary(updatedLibrary);
+    } catch {
+      try {
+        if (previousProject === null) localStorage.removeItem('rele-lab-project');
+        else localStorage.setItem('rele-lab-project', previousProject);
+        this.showToast('The component library could not be saved; changes were not applied.');
+      } catch {
+        this.showToast('The library could not be saved and the previous saved circuit could not be restored.');
+      }
+      return;
+    }
+    this.customLibrary = updatedLibrary;
+    this.customLibraryDirty = false;
+    this.circuitTabs = updatedTabs;
+    this.closeActiveCustomTab();
+    this.showToast('Custom component updated in the circuit and library.');
+  }
+
   saveCustomComponentFile(definition: CustomDefinition): void {
     try {
       const { components, definitions } = this.storeComponents([{
@@ -561,13 +840,17 @@ export class App implements OnInit, OnDestroy {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    if (this.running) {
+    if (this.running || this.circuitTabs.length) {
       this.showToast('Stop the simulation before adding components.');
       return;
     }
 
     file.text().then((text) => {
       try {
+        if (this.running || this.circuitTabs.length) {
+          this.showToast('Stop the simulation and finish editing before loading a grouped circuit.');
+          return;
+        }
         const value: unknown = JSON.parse(text);
         const definition = this.readGroupedComponent(value);
         if (!definition) {
@@ -1001,7 +1284,12 @@ export class App implements OnInit, OnDestroy {
     });
   }
 
-  private projectData(): {
+  private projectData(
+    sourceComponents = this.components,
+    sourceWires = this.wires,
+    name = this.projectName,
+    delay = this.relayDelayMultiplier,
+  ): {
     version: 2;
     name: string;
     relayDelayMultiplier: RelayDelayMultiplier;
@@ -1009,14 +1297,14 @@ export class App implements OnInit, OnDestroy {
     definitions: StoredDefinition[];
     wires: CircuitWire[];
   } {
-    const { components, definitions } = this.storeComponents(this.components);
+    const { components, definitions } = this.storeComponents(sourceComponents);
     return {
       version: 2,
-      name: this.projectName.trim() || 'New circuit',
-      relayDelayMultiplier: this.relayDelayMultiplier,
+      name: name.trim() || 'New circuit',
+      relayDelayMultiplier: delay,
       components,
       definitions,
-      wires: this.wires,
+      wires: sourceWires,
     };
   }
 
@@ -2328,6 +2616,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   private applyProject(value: unknown): boolean {
+    if (this.circuitTabs.length) return false;
     if (!this.isRecord(value) || (value['version'] !== 1 && value['version'] !== 2) ||
         !Array.isArray(value['components']) || !Array.isArray(value['wires'])) return false;
     let projectComponents: unknown[] = value['components'];

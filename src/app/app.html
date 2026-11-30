@@ -11,14 +11,14 @@
       <span class="brand-name">Relay Lab</span>
     </div>
     <nav class="top-nav" aria-label="Menu principal">
-      <button [attr.aria-expanded]="fileMenuOpen" aria-controls="file-menu" (click)="fileMenuOpen = !fileMenuOpen">File</button>
+      <button [disabled]="circuitTabs.length" [attr.aria-expanded]="fileMenuOpen" aria-controls="file-menu" (click)="fileMenuOpen = !fileMenuOpen">File</button>
       @if (fileMenuOpen) {
         <div id="file-menu" class="examples-menu" role="menu">
           <button role="menuitem" (click)="fileMenuOpen = false; newProject()">New circuit</button>
           <button role="menuitem" (click)="fileMenuOpen = false; projectFileInput.click()">Import circuit</button>
         </div>
       }
-      <button aria-haspopup="menu" [attr.aria-expanded]="examplesOpen" (click)="examplesOpen = !examplesOpen">Examples</button>
+      <button [disabled]="circuitTabs.length" aria-haspopup="menu" [attr.aria-expanded]="examplesOpen" (click)="examplesOpen = !examplesOpen">Examples</button>
       @if (examplesOpen) {
         <div class="examples-menu" role="menu">
  
@@ -35,7 +35,12 @@
       </a>
     </nav>
     <span class="top-spacer"></span>
-    <input class="project-name" aria-label="Circuit name" [value]="projectName" (input)="updateProjectName($event)">
+    <input class="project-name" [attr.aria-label]="editingCustom ? 'Custom component name' : 'Circuit name'"
+      [value]="projectName" (input)="updateProjectName($event)">
+    @if (editingCustom) {
+      <button class="top-action" (click)="cancelCustomDefinitionEdits()">Cancel editing</button>
+      <button class="top-action" title="Save definition (Ctrl+S)" (click)="saveCustomDefinitionEdits()">Save definition</button>
+    } @else {
     <button class="top-action" title="Save and export file (Ctrl+S)" (click)="saveProject()">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <path d="M5 3h12l4 4v14H3V3h2Z"/>
@@ -43,6 +48,7 @@
       </svg>
       <span>Save</span>
     </button>
+    }
     <input #projectFileInput type="file" accept=".json,application/json" hidden
       aria-label="Import circuit" (change)="importProject($event)">
     <input #customComponentFileInput type="file" accept=".json,application/json" hidden
@@ -74,8 +80,8 @@
       </div>
       <div class="section-label">Custom components</div>
       <div class="tool-list">
-        <button class="tool-button" [disabled]="running || !components.length" (click)="openCustomEditor()">Create from circuit</button>
-        <button class="tool-button" [disabled]="running" (click)="customComponentFileInput.click()">Load grouped circuit</button>
+        <button class="tool-button" [disabled]="running || circuitTabs.length || !components.length" (click)="openCustomEditor()">Create from circuit</button>
+        <button class="tool-button" [disabled]="running || circuitTabs.length" (click)="customComponentFileInput.click()">Load grouped circuit</button>
       </div>
       <div class="component-list">
         @for (definition of customLibrary; track definition.id) {
@@ -114,7 +120,21 @@
     </aside>
 
     <section class="work-area" aria-label="Circuit workbench">
+      <div class="circuit-tabs" role="tablist" aria-label="Open circuits">
+        @if (circuitTabs.length) {
+          @for (tab of circuitTabs; track tab.id) {
+            <button type="button" role="tab" class="circuit-tab" [class.active]="activeTabId === tab.id"
+              [attr.aria-selected]="activeTabId === tab.id" [disabled]="running"
+              (click)="switchCircuitTab(tab.id)">{{ activeTabId === tab.id ? projectName : tab.projectName }}</button>
+          }
+        } @else {
+          <button type="button" role="tab" class="circuit-tab active" aria-selected="true">{{ projectName }}</button>
+        }
+      </div>
       <div class="toolbar">
+        @if (editingCustom) {
+          <strong class="editing-indicator">Editing definition</strong>
+        }
         <button class="toolbar-button" [class.active]="tool === 'select'" aria-label="Select" title="Select (V)" (click)="setTool('select')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m5 3 14 10-7 1-3 7L5 3Z"/></svg>
         </button>
@@ -127,6 +147,12 @@
         <button class="toolbar-button organize-button" title="Arrange components" (click)="arrangeComponents()">
           Arrange
         </button>
+        @if (selectedComponent; as item) {
+          @if (item.type === 'custom') {
+            <button class="toolbar-button edit-definition-compact" [disabled]="running"
+              (click)="editCustomDefinition(item)">Edit definition</button>
+          }
+        }
         <label class="delay-control" title="Actuation: 20 ms; release: 10 ms, before applying the multiplier">
           Delay
           <select aria-label="Relay timing multiplier" [value]="relayDelayMultiplier"
@@ -312,6 +338,12 @@
             <div class="property-section">
               <h3>Connections</h3>
               <p class="marker-help">{{ item.type === 'input' ? 'Left: external signal. Right: circuit.' : 'Left: circuit. Right: external signal.' }}</p>
+            </div>
+          }
+          @if (item.type === 'custom') {
+            <div class="property-section">
+              <button class="state-button" [disabled]="running"
+                (click)="editCustomDefinition(item)">Edit definition</button>
             </div>
           }
           <button class="delete-button" (click)="deleteSelection()">Delete component</button>

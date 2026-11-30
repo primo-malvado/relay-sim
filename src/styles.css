@@ -81,8 +81,14 @@
     .tip { margin: 21px 13px 15px; padding: 11px; border-radius: 8px; color: #68758a; background: #f6f8fc; font-size: 10px; line-height: 1.55; }
     .tip strong { color: #39465d; }
 
-    .work-area { display: grid; min-width: 0; min-height: 0; grid-template-rows: 53px minmax(0, 1fr) 30px; }
+    .work-area { display: grid; min-width: 0; min-height: 0; grid-template-rows: 36px 53px minmax(0, 1fr) 30px; }
+    .circuit-tabs { display: flex; min-width: 0; overflow-x: auto; border-bottom: 1px solid var(--line); background: #f7f9fd; }
+    .circuit-tab { flex-shrink: 0; max-width: 180px; overflow: hidden; padding: 0 15px; border: 0;
+      border-right: 1px solid var(--line); color: #68758a; background: transparent; text-overflow: ellipsis;
+      white-space: nowrap; font-size: 11px; cursor: pointer; }
+    .circuit-tab.active { border-bottom: 2px solid #3169e8; color: #2859c5; background: #fff; font-weight: 650; }
     .toolbar { display: flex; align-items: center; gap: 5px; min-width: 0; overflow-x: auto; padding: 0 15px; border-bottom: 1px solid var(--line); background: #fff; }
+    .editing-indicator { flex-shrink: 0; margin-right: 8px; color: #2859c5; font-size: 11px; }
     .tool-separator { height: 22px; margin: 0 7px; border-left: 1px solid var(--line); }
     .toolbar-button {
       display: grid; flex-shrink: 0; place-items: center; min-width: 31px; height: 31px; padding: 0 8px; border: 1px solid transparent;
@@ -92,6 +98,7 @@
     .toolbar-button.active { color: #2859c5; background: var(--accent-soft); }
     .toolbar-button svg { width: 16px; height: 16px; }
     .organize-button { border-color: var(--line); font-weight: 600; }
+    .edit-definition-compact { display: none; }
     .delay-control { display: flex; flex-shrink: 0; align-items: center; gap: 5px; margin-left: 5px; color: #68758a; font-size: 11px; }
     .delay-control select { padding: 5px 4px; border: 1px solid var(--line); border-radius: 6px; color: #47546b; background: #fff; font: inherit; cursor: pointer; }
     .zoom-level { width: 39px; color: #67738a; text-align: center; font-size: 11px; }
@@ -257,6 +264,7 @@
       .top-nav { display: none; }
       .main { min-height: calc(100vh - 62px); grid-template-columns: 178px minmax(360px, 1fr); }
       .inspector { display: none; }
+      .edit-definition-compact { display: grid; }
       .canvas-wrap { min-height: 560px; }
       .project-name { max-width: 130px; }
     }
