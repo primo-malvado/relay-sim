@@ -1,0 +1,372 @@
+{
+  "version": 1,
+  "name": "Counter",
+  "relayDelayMultiplier": 1,
+  "components": [
+    {
+      "id": "c-317",
+      "type": "battery",
+      "x": 651,
+      "y": 129,
+      "label": "Bateria",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-327",
+      "type": "relay_spdt",
+      "x": 1149,
+      "y": 495,
+      "label": "r2",
+      "on": false,
+      "energized": false,
+      "rotation": 180
+    },
+    {
+      "id": "c-330",
+      "type": "relay_spdt",
+      "x": 871,
+      "y": 528,
+      "label": "r1",
+      "on": false,
+      "energized": false,
+      "rotation": 180
+    },
+    {
+      "id": "c-345",
+      "type": "relay_spdt",
+      "x": 1141,
+      "y": 385,
+      "label": "CLK-A",
+      "on": false,
+      "energized": false,
+      "rotation": 180
+    },
+    {
+      "id": "c-346",
+      "type": "relay_spdt",
+      "x": 709,
+      "y": 574,
+      "label": "CLK-B",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-363",
+      "type": "lamp",
+      "x": 1227,
+      "y": 140,
+      "label": "led 0",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-418",
+      "type": "clock",
+      "x": 222,
+      "y": 497,
+      "label": "Clock",
+      "on": false,
+      "energized": false,
+      "rotation": 0,
+      "intervalMs": 400
+    },
+    {
+      "id": "c-618",
+      "type": "output",
+      "x": 1282,
+      "y": 468,
+      "label": "clock out",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-621",
+      "type": "input",
+      "x": 316,
+      "y": 508,
+      "label": "clock in",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-625",
+      "type": "input",
+      "x": 818,
+      "y": 119,
+      "label": "v-",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-626",
+      "type": "input",
+      "x": 820,
+      "y": 171,
+      "label": "v+",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-353",
+      "from": {
+        "id": "c-345",
+        "side": "COM"
+      },
+      "to": {
+        "id": "c-330",
+        "side": "A2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-354",
+      "from": {
+        "id": "c-345",
+        "side": "NO"
+      },
+      "to": {
+        "id": "c-327",
+        "side": "NC"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-355",
+      "from": {
+        "id": "c-345",
+        "side": "NC"
+      },
+      "to": {
+        "id": "c-330",
+        "side": "NO"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-356",
+      "from": {
+        "id": "c-346",
+        "side": "COM"
+      },
+      "to": {
+        "id": "c-327",
+        "side": "A2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-357",
+      "from": {
+        "id": "c-346",
+        "side": "NO"
+      },
+      "to": {
+        "id": "c-327",
+        "side": "NO"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-358",
+      "from": {
+        "id": "c-346",
+        "side": "NC"
+      },
+      "to": {
+        "id": "c-330",
+        "side": "NO"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-365",
+      "from": {
+        "id": "c-363",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-317",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-419",
+      "from": {
+        "id": "c-418",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-317",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-619",
+      "from": {
+        "id": "c-327",
+        "side": "NO"
+      },
+      "to": {
+        "id": "c-618",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-620",
+      "from": {
+        "id": "c-618",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-363",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-622",
+      "from": {
+        "id": "c-345",
+        "side": "A1"
+      },
+      "to": {
+        "id": "c-621",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-623",
+      "from": {
+        "id": "c-346",
+        "side": "A1"
+      },
+      "to": {
+        "id": "c-621",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-624",
+      "from": {
+        "id": "c-418",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-621",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-627",
+      "from": {
+        "id": "c-317",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-626",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-628",
+      "from": {
+        "id": "c-317",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-625",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-629",
+      "from": {
+        "id": "c-625",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-346",
+        "side": "A2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-630",
+      "from": {
+        "id": "c-625",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-330",
+        "side": "A1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-631",
+      "from": {
+        "id": "c-625",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-345",
+        "side": "A2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-632",
+      "from": {
+        "id": "c-625",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-327",
+        "side": "A1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-633",
+      "from": {
+        "id": "c-327",
+        "side": "COM"
+      },
+      "to": {
+        "id": "c-626",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-634",
+      "from": {
+        "id": "c-330",
+        "side": "COM"
+      },
+      "to": {
+        "id": "c-626",
+        "side": "right"
+      },
+      "energized": false
+    }
+  ]
+}

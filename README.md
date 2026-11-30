@@ -38,6 +38,46 @@ coil and 11 (COM), 12 (NC), and 14 (NO) contacts.
 The **Clock** is a periodic two-terminal pulse generator. Select it to adjust
 its interval with the slider from 100 ms to 5000 ms.
 
+## Reusable components
+
+Place **Input** and **Output** components in the circuit and give them names
+in Properties. Both conduct electricity without changing the simulation. For
+an Input, connect the external signal to its left terminal and the circuit to
+its right terminal; for an Output, connect the circuit on the left and the
+external load on the right. When inserting one into an existing connection,
+delete that connection and reconnect it through the marker.
+
+With simulation stopped, choose **Create from circuit** in the component
+sidebar. Select the components to include, including the Input and Output
+markers that should become the box's named terminals. Connections between
+selected components are retained; connections to unselected components are
+not. A warning identifies markers whose circuit side is not connected to a
+selected component. Inputs and outputs are electrical terminals, so expose or
+include the necessary power and return paths for the circuit.
+
+The saved component appears in the sidebar. Click it or drag it onto the
+workbench as many times as needed; each copy has independent relay and clock
+state. Selected batteries and other components remain inside the box. Internal
+switches retain their saved state and cannot be operated from the box, so leave
+test switches and lamps out if you want to connect them externally. Components
+can also contain other custom components.
+
+Use the download button beside a saved component to export only that grouped
+circuit as JSON. Choose **Load grouped circuit** in the sidebar to import the
+file; the grouped circuit is added to the workbench and the local library.
+
+The component library is saved in this browser. Circuit and grouped-circuit
+JSON files, as well as the browser's component library, use format version 2:
+each custom definition is stored once in `definitions`, and instances refer
+to it by `customId`. Nested definitions use the same references.
+Grouped-circuit files identify their top-level definition using `root`, while
+the library lists its entries in `roots`. Files and libraries in the previous
+format remain supported.
+Loading a circuit adds its definitions, including nested components, to the
+local library without duplicating existing definitions. If a definition ID
+conflicts with different content already in the library, both versions are
+retained.
+
 The **Examples** menu includes **Full adder**, **Logic gates**, **ALU 74181**,
 **Latch memory**, and **Counter**.
 
@@ -62,3 +102,7 @@ fix it.
 Direct battery connections are represented by `+` or `-` next to the terminal
 instead of a wire. Click the sign to select or delete that connection. Battery
 terminals also show their polarity; connections between batteries remain visible.
+When an Input is directly connected to a battery, its other connections are
+shown by the Input's name at their destination instead of a wire. Click the
+name to select or delete that connection; removing the battery connection
+restores the visible wires.

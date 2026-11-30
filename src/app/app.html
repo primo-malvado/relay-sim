@@ -45,6 +45,8 @@
     </button>
     <input #projectFileInput type="file" accept=".json,application/json" hidden
       aria-label="Import circuit" (change)="importProject($event)">
+    <input #customComponentFileInput type="file" accept=".json,application/json" hidden
+      aria-label="Load grouped circuit" (change)="importCustomComponent($event)">
     <button class="top-action primary" [title]="running ? 'Stop simulation' : 'Start simulation'" (click)="runSimulation()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
         @if (running) {
@@ -68,6 +70,29 @@
             <span class="component-icon" [innerHTML]="symbols[type]"></span>
             <span>{{ definitions[type].short }}</span>
           </button>
+        }
+      </div>
+      <div class="section-label">Custom components</div>
+      <div class="tool-list">
+        <button class="tool-button" [disabled]="running || !components.length" (click)="openCustomEditor()">Create from circuit</button>
+        <button class="tool-button" [disabled]="running" (click)="customComponentFileInput.click()">Load grouped circuit</button>
+      </div>
+      <div class="component-list">
+        @for (definition of customLibrary; track definition.id) {
+          <div class="custom-library-entry">
+            <button class="component-option" [disabled]="running" draggable="true"
+              [attr.aria-label]="'Add ' + definition.name" (click)="addCustomComponent(definition)"
+              (dragstart)="startCustomLibraryDrag($event, definition)">
+              <span class="component-icon" [innerHTML]="symbols.custom"></span>
+              <span>{{ definition.name }}</span>
+            </button>
+            <button class="custom-library-save" [attr.aria-label]="'Save ' + definition.name + ' as file'"
+              title="Save grouped circuit to file" (click)="saveCustomComponentFile(definition)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>
+              </svg>
+            </button>
+          </div>
         }
       </div>
       <div class="section-label">Tools</div>
@@ -121,7 +146,7 @@
       <div #canvasWrap class="canvas-wrap">
         <div #canvas class="canvas" [class.empty]="components.length === 0" [class.connect-mode]="tool === 'wire'"
           [style.transform]="'scale(' + zoom / 100 + ')'" [style.transformOrigin]="'top left'"
-        [style.marginLeft.px]="canvasMargin" (pointerup)="onCanvasPointerUp()"
+        [style.marginLeft.px]="canvasMargin" (dragover)="allowCustomDrop($event)" (drop)="dropCustomComponent($event)" (pointerup)="onCanvasPointerUp()"
         (pointercancel)="onCanvasPointerUp()" (click)="onCanvasClick($event)">
           <div class="canvas-status" [class.running]="running">
             <span class="status-dot"></span>
@@ -129,7 +154,7 @@
           </div>
           <svg #wireLayer class="wires" viewBox="0 0 1400 850" aria-label="Circuit connections">
             @for (wire of wires; track wire.id) {
-              @if (!powerConnection(wire)) {
+              @if (!hiddenConnection(wire)) {
                 <path class="wire-path" [class.energized]="wire.energized" [class.selected]="isSelected('wire', wire.id)"
                   [class.blocked]="wireBlocked(wire)" [attr.d]="wirePath(wire)" (click)="selectWire($event, wire)">
                   @if (wireBlocked(wire)) {
@@ -143,11 +168,12 @@
             }
           </svg>
           @for (item of components; track item.id) {
-            <div class="component" [class.relay-spdt]="item.type === 'relay_spdt'"
+            <div class="component" [class.relay-spdt]="item.type === 'relay_spdt'" [class.custom-component]="item.type === 'custom'"
               [class.selected]="isSelected('component', item.id)" [class.energized]="item.energized"
               [class.switch-on]="(item.type === 'switch' || item.type === 'push_button_no' || item.type === 'push_button_nc' || item.type === 'clock') && item.on"
               [class.lamp-on]="item.type === 'lamp' && item.energized"
               [style.left.px]="item.x" [style.top.px]="item.y"
+              [style.width.px]="componentSize(item).width" [style.height.px]="componentSize(item).height"
               [style.transform]="'rotate(' + (item.rotation ?? 0) + 'deg) scale(' + componentScale + ')'"
               [style.--counter-rotation]="-(item.rotation ?? 0) + 'deg'"
               [attr.data-id]="item.id"
@@ -155,7 +181,9 @@
               (pointerup)="releasePushButton(item)" (pointercancel)="releasePushButton(item)"
               (click)="componentClick($event, item)">
               <div class="component-card">
-                <div class="component-symbol" [innerHTML]="componentDrawing(item)"></div>
+                @if (item.type !== 'custom') {
+                  <div class="component-symbol" [innerHTML]="componentDrawing(item)"></div>
+                }
                 @if (item.type === 'relay_spdt') {
                   <div class="component-label">
                     <input class="relay-label-input" aria-label="Relay label" maxlength="32" [value]="item.label"
@@ -169,7 +197,7 @@
               @for (pin of getPins(item); track pin.side) {
                 <button class="terminal absolute-terminal" [class.pending]="connectingFrom?.id === item.id && connectingFrom?.side === pin.side"
                   [class.relay-terminal]="item.type === 'relay_spdt'" [style.left.px]="pin.x" [style.top.px]="pin.y"
-                  [attr.data-side]="pin.side" [attr.aria-label]="'Terminal ' + pin.name + ' of ' + item.label"
+                  [attr.data-side]="pin.side" [attr.aria-label]="'Terminal ' + pinName(item, pin.side) + ' of ' + item.label"
                   (pointerdown)="startTerminalDrag($event, item, pin.side)"
                   (pointerup)="finishTerminalDrag($event, item, pin.side)"
                   (click)="handleTerminal($event, item, pin.side)"></button>
@@ -186,6 +214,23 @@
                     [attr.aria-label]="'Connection to the ' + (connection.polarity === '+' ? 'positive' : 'negative') + ' of ' + connection.source.label + ' at terminal ' + pin.name + ' of ' + item.label"
                     title="Select connection to power source" (click)="selectWire($event, connection.wire)">{{ connection.polarity }}</button>
                 }
+                @if (inputConnections(item, pin.side); as connections) {
+                  @if (connections.length) {
+                    <div class="input-marker-group"
+                      [style.left.px]="pin.x + (pin.x === 0 ? -1 : 1) * (18 + powerConnections(item, pin.side).length * 24)"
+                      [style.top.px]="pin.y"
+                      [style.flex-direction]="pin.x === 0 ? 'row-reverse' : 'row'"
+                      [style.transform-origin]="pin.x === 0 ? 'right center' : 'left center'"
+                      [style.transform]="'translate(' + (pin.x === 0 ? '-100%' : '0') + ', -50%) rotate(' + -(item.rotation ?? 0) + 'deg)'">
+                      @for (connection of connections; track connection.wire.id) {
+                        <button class="power-marker input-connection-marker" [class.selected]="isSelected('wire', connection.wire.id)"
+                          [attr.data-wire-id]="connection.wire.id"
+                          [attr.aria-label]="'Connection to input ' + connection.source.label + ' at terminal ' + pinName(item, pin.side) + ' of ' + item.label"
+                          title="Select connection to input" (click)="selectWire($event, connection.wire)">{{ connection.source.label }}</button>
+                      }
+                    </div>
+                  }
+                }
                 @if (item.type === 'relay_spdt') {
                   <input class="terminal-label-input" [class.left-label]="pin.align === 'left-label'"
                     [class.right-label]="pin.align === 'right-label'" [style.left.px]="pin.labelX"
@@ -195,6 +240,10 @@
                     [value]="pinLabel(item, pin)"
                     (pointerdown)="$event.stopPropagation()"
                     (input)="updatePinLabel($event, item, pin.side)">
+                }
+                @if (item.type === 'custom') {
+                  <span class="custom-pin-label" [class.custom-pin-right]="pin.x > 0"
+                    [style.top.px]="pin.y" [title]="pin.name">{{ pin.name }}</span>
                 }
               }
             </div>
@@ -259,6 +308,12 @@
               <div class="range-scale"><span>100 ms</span><span>5000 ms</span></div>
             </div>
           }
+          @if (item.type === 'input' || item.type === 'output') {
+            <div class="property-section">
+              <h3>Connections</h3>
+              <p class="marker-help">{{ item.type === 'input' ? 'Left: external signal. Right: circuit.' : 'Left: circuit. Right: external signal.' }}</p>
+            </div>
+          }
           <button class="delete-button" (click)="deleteSelection()">Delete component</button>
         } @else if (selectedWire; as wire) {
           <div class="property-section property-section-first">
@@ -291,4 +346,34 @@
 </div>
 @if (toastMessage) {
   <div class="toast show" role="status">{{ toastMessage }}</div>
+}
+@if (customEditorOpen) {
+  <div class="modal-backdrop">
+    <section class="custom-editor" role="dialog" aria-modal="true" aria-labelledby="custom-editor-title">
+      <h2 id="custom-editor-title">Create custom component</h2>
+      <p>Choose the components to include. Selected Input and Output markers become the box terminals. Connections between selected components are kept.</p>
+      <label class="field-label" for="custom-name">Component name</label>
+      <input id="custom-name" class="text-input" maxlength="64" [value]="customName"
+        (input)="updateCustomName($event)">
+      <div class="custom-selection-actions">
+        <button type="button" (click)="selectCustomComponents(true)">Select all</button>
+        <button type="button" (click)="selectCustomComponents(false)">Clear selection</button>
+      </div>
+      <div class="custom-editor-list">
+        @for (item of components; track item.id) {
+          <div class="custom-editor-item">
+            <label><input type="checkbox" [checked]="customSelection.has(item.id)"
+              (change)="setCustomSelection(item.id, $event)"> {{ item.label }} · {{ definitions[item.type].name }} ({{ item.id }})</label>
+            @if (customSelection.has(item.id) && (item.type === 'input' || item.type === 'output') && !isMarkerConnectedToSelection(item)) {
+              <div class="custom-marker-warning">Circuit side is not connected to a selected component.</div>
+            }
+          </div>
+        }
+      </div>
+      <div class="custom-editor-actions">
+        <button class="state-button" (click)="customEditorOpen = false">Cancel</button>
+        <button class="state-button" (click)="saveCustomComponent()">Save component</button>
+      </div>
+    </section>
+  </div>
 }

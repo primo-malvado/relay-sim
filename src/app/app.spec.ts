@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { App } from './app';
+import aluExample from '../../public/alu.json';
 
 describe('App', () => {
   beforeEach(async () => {
     localStorage.removeItem('rele-lab-project');
+    localStorage.removeItem('rele-lab-components');
     await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
   });
 
@@ -29,6 +31,550 @@ describe('App', () => {
     ];
     return { fixture, app, switchItem: app.components[1], relay: app.components[2], lamp: app.components[3] };
   };
+
+  const addMarkers = (
+    app: App,
+    targetId: string,
+    ports: { side: string; direction: 'input' | 'output'; name: string }[],
+    prefix = 'marker',
+  ) => ports.map((port, index) => {
+    const id = `${prefix}-${index}`;
+    app.components.push({ id, type: port.direction, x: 0, y: 0, label: port.name, on: false, energized: false });
+    app.wires.push({
+      id: `wire-${id}`,
+      from: { id, side: port.direction === 'input' ? 'right' : 'left' },
+      to: { id: targetId, side: port.side },
+      energized: false,
+    });
+    return id;
+  });
+
+  const savedDefinition = (id: string, name: string) => ({
+    id,
+    name,
+    components: [{ id: 'input', type: 'input' as const, x: 0, y: 0, label: 'In', on: false, energized: false }],
+    wires: [],
+    ports: [{ id: 'port-0', name: 'In', direction: 'input' as const, endpoint: { id: 'input', side: 'right' } }],
+  });
+
+  it('stores repeated and nested custom circuits once and restores their references', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    const inner = savedDefinition('inner', 'Inner');
+    const outer = {
+      id: 'outer',
+      name: 'Outer',
+      components: ['nested-1', 'nested-2'].map((id) => ({
+        id, type: 'custom' as const, x: 0, y: 0, label: 'Inner',
+        on: false, energized: false, custom: structuredClone(inner),
+      })),
+      wires: [],
+      ports: [{ id: 'port-0', name: 'In', direction: 'input' as const, endpoint: { id: 'nested-1', side: 'port-0' } }],
+    };
+    app.addCustomComponent(outer);
+    app.addCustomComponent(outer);
+    app.wires = [{
+      id: 'wire', from: { id: app.components[0].id, side: 'port-0' },
+      to: { id: app.components[1].id, side: 'port-0' }, energized: false,
+    }];
+    app.saveProject();
+
+    const saved = JSON.parse(localStorage.getItem('rele-lab-project')!);
+    expect(saved.version).toBe(2);
+    expect(saved.definitions).toHaveLength(2);
+    expect(saved.components.map((item: { customId: string }) => item.customId)).toEqual(['outer', 'outer']);
+    const storedOuter = saved.definitions.find((item: { id: string }) => item.id === 'outer');
+    expect(storedOuter.components.map((item: { customId: string }) => item.customId)).toEqual(['inner', 'inner']);
+    expect(JSON.stringify(saved).match(/"name":"Inner"/g)).toHaveLength(1);
+    expect(saved.components[0].custom).toBeUndefined();
+
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.components.map((item) => item.custom?.name)).toEqual(['Outer', 'Outer']);
+    expect(restored.componentInstance.components[0].custom?.components[0].custom?.name).toBe('Inner');
+    expect(restored.componentInstance.wires).toHaveLength(1);
+    expect(restored.componentInstance.customLibrary.map((entry) => entry.name)).toEqual(['Outer', 'Inner']);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('retains different definitions with the same id when saving and loading', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.addCustomComponent(savedDefinition('shared', 'First'));
+    app.addCustomComponent(savedDefinition('shared', 'Second'));
+    app.saveProject();
+    const saved = JSON.parse(localStorage.getItem('rele-lab-project')!);
+    expect(saved.definitions).toHaveLength(2);
+    expect(new Set(saved.components.map((item: { customId: string }) => item.customId)).size).toBe(2);
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.components.map((item) => item.custom?.name)).toEqual(['First', 'Second']);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('rejects missing, duplicate and circular definition references without replacing the circuit', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    app.addComponent('lamp');
+    const original = app.components[0];
+    const entry = {
+      id: 'loop', name: 'Loop',
+      components: [{ id: 'child', type: 'custom', x: 0, y: 0, label: 'Child', customId: 'loop' }],
+      wires: [], ports: [{ id: 'p', name: 'P', direction: 'input', endpoint: { id: 'child', side: 'p' } }],
+    };
+    const input = fixture.nativeElement.querySelector('[aria-label="Import circuit"]') as HTMLInputElement;
+    const invalidProjects = [
+      { version: 2, components: [{ ...original, type: 'custom', customId: 'missing' }], wires: [], definitions: [] },
+      { version: 2, components: [], wires: [], definitions: [entry, entry] },
+      { version: 2, components: [], wires: [], definitions: [entry] },
+    ];
+    for (const project of invalidProjects) {
+      Object.defineProperty(input, 'files', { configurable: true, value: [{ text: () => Promise.resolve(JSON.stringify(project)) }] });
+      input.dispatchEvent(new Event('change'));
+      await vi.waitFor(() => expect(app.toastMessage).toBe('The file does not contain a valid project.'));
+      expect(app.components).toEqual([original]);
+      app.toastMessage = '';
+    }
+    fixture.destroy();
+  });
+
+  it('adds imported components and nested definitions to the library without duplicates', async () => {
+    const existing = savedDefinition('existing', 'Existing');
+    const inner = savedDefinition('inner', 'Inner');
+    const outer = {
+      id: 'outer',
+      name: 'Outer',
+      components: [{ id: 'nested', type: 'custom', x: 0, y: 0, label: 'Inner', on: false, energized: false, custom: inner }],
+      wires: [],
+      ports: [{ id: 'port-0', name: 'In', direction: 'input', endpoint: { id: 'nested', side: 'port-0' } }],
+    };
+    const project = {
+      version: 1,
+      name: 'Imported',
+      components: ['c-1', 'c-2'].map((id) => ({ id, type: 'custom', x: 0, y: 0, label: 'Outer', custom: outer })),
+      wires: [],
+    };
+    localStorage.setItem('rele-lab-components', JSON.stringify([existing]));
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const input = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { configurable: true, value: [{ text: () => Promise.resolve(JSON.stringify(project)) }] });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(app.projectName).toBe('Imported'));
+    fixture.detectChanges();
+    expect(app.customLibrary.map((entry) => entry.id)).toEqual(['existing', 'outer', 'inner']);
+    expect(fixture.nativeElement.querySelector('[aria-label="Add Outer"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[aria-label="Add Inner"]')).not.toBeNull();
+    input.dispatchEvent(new Event('change'));
+    await Promise.resolve();
+    expect(app.customLibrary).toHaveLength(3);
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    app.newProject();
+    confirm.mockRestore();
+    app.addCustomComponent(app.customLibrary.find((entry) => entry.id === 'outer')!);
+    expect(app.selectedComponent?.custom?.id).toBe('outer');
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.customLibrary.map((entry) => entry.id)).toEqual(['existing', 'outer', 'inner']);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('retains both versions of a conflicting definition without duplicating them on reload', () => {
+    const existing = savedDefinition('shared', 'Existing version');
+    const imported = savedDefinition('shared', 'Imported version');
+    localStorage.setItem('rele-lab-components', JSON.stringify([existing]));
+    localStorage.setItem('rele-lab-project', JSON.stringify({
+      version: 1,
+      components: [{ id: 'c-1', type: 'custom', x: 0, y: 0, label: 'Imported version', custom: imported }],
+      wires: [],
+    }));
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    expect(app.customLibrary.map((entry) => entry.name)).toEqual(['Existing version', 'Imported version']);
+    expect(app.customLibrary[1].id).not.toBe('shared');
+    expect(app.components[0].custom?.id).toBe('shared');
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.customLibrary.map((entry) => entry.name)).toEqual(['Existing version', 'Imported version']);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('keeps loaded components available and warns when the library cannot be saved', () => {
+    localStorage.setItem('rele-lab-project', JSON.stringify({
+      version: 1,
+      components: [{ id: 'c-1', type: 'custom', x: 0, y: 0, label: 'Box', custom: savedDefinition('box', 'Box') }],
+      wires: [],
+    }));
+    const store = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage unavailable'); });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.customLibrary.map((entry) => entry.name)).toEqual(['Box']);
+    expect(fixture.componentInstance.toastMessage).toContain('could not be saved');
+    expect(fixture.nativeElement.querySelector('[aria-label="Add Box"]')).not.toBeNull();
+    store.mockRestore();
+    fixture.destroy();
+  });
+
+  it('does not overwrite an unreadable saved library when loading a circuit', () => {
+    localStorage.setItem('rele-lab-components', '{invalid');
+    localStorage.setItem('rele-lab-project', JSON.stringify({
+      version: 1,
+      components: [{ id: 'c-1', type: 'custom', x: 0, y: 0, label: 'Box', custom: savedDefinition('box', 'Box') }],
+      wires: [],
+    }));
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.customLibrary.map((entry) => entry.name)).toEqual(['Box']);
+    expect(fixture.componentInstance.toastMessage).toContain('could not be read');
+    expect(localStorage.getItem('rele-lab-components')).toBe('{invalid');
+    fixture.destroy();
+  });
+
+  it('passes current through input and output markers in the original circuit and after reload', () => {
+    vi.useFakeTimers();
+    const { fixture, app, switchItem, lamp } = timedRelayCircuit();
+    const [input] = addMarkers(app, 'r', [{ side: 'A1', direction: 'input', name: 'S1' }], 'input');
+    const [output] = addMarkers(app, 'r', [{ side: 'NO', direction: 'output', name: 'F' }], 'output');
+    app.wires = app.wires.filter((wire) => wire.id !== 'w2' && wire.id !== 'w5');
+    app.wires.push(
+      { id: 'outside-in', from: { id: 's', side: 'right' }, to: { id: input, side: 'left' }, energized: false },
+      { id: 'outside-out', from: { id: output, side: 'right' }, to: { id: 'l', side: 'left' }, energized: false },
+    );
+    app.runSimulation();
+    app.toggleSwitch(switchItem);
+    vi.advanceTimersByTime(20);
+    expect(lamp.energized).toBe(true);
+    app.runSimulation();
+    app.saveProject();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.components.filter((item) => item.type === 'input' || item.type === 'output')).toHaveLength(2);
+    restored.componentInstance.runSimulation();
+    vi.advanceTimersByTime(20);
+    expect(restored.componentInstance.components.find((item) => item.id === 'l')!.energized).toBe(true);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('requires a selected marker and excludes unchecked markers from the box', () => {
+    const { app } = timedRelayCircuit();
+    const markers = addMarkers(app, 'r', [
+      { side: 'A1', direction: 'input', name: 'S1' },
+      { side: 'NO', direction: 'output', name: 'F' },
+    ]);
+    app.openCustomEditor();
+    app.customSelection = new Set(['r']);
+    app.saveCustomComponent();
+    expect(app.customLibrary).toHaveLength(0);
+    expect(app.toastMessage).toContain('Input or Output');
+    app.customSelection.add(markers[1]);
+    app.saveCustomComponent();
+    expect(app.customLibrary[0].ports.map((port) => port.name)).toEqual(['F']);
+    expect(app.customLibrary[0].wires.map((wire) => wire.id)).toEqual(['wire-marker-1']);
+  });
+
+  it('keeps previously saved components with directly exposed terminals usable', () => {
+    localStorage.setItem('rele-lab-components', JSON.stringify([{
+      id: 'legacy',
+      name: 'Old relay',
+      components: [{ id: 'r', type: 'relay_spdt', x: 0, y: 0, label: 'R', on: false, energized: false }],
+      wires: [],
+      ports: [{ id: 'port-0', name: 'Control', direction: 'input', endpoint: { id: 'r', side: 'A1' } }],
+    }]));
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    expect(app.customLibrary).toHaveLength(1);
+    app.addCustomComponent(app.customLibrary[0]);
+    expect(app.getPins(app.selectedComponent!)[0].name).toBe('Control');
+    fixture.destroy();
+  });
+
+  it('preserves ALU behavior when its relays are boxed using markers on every boundary connection', () => {
+    vi.useFakeTimers();
+    localStorage.setItem('rele-lab-project', JSON.stringify(aluExample));
+    const originalFixture = TestBed.createComponent(App);
+    originalFixture.detectChanges();
+    const boxedFixture = TestBed.createComponent(App);
+    boxedFixture.detectChanges();
+    const original = originalFixture.componentInstance;
+    const boxed = boxedFixture.componentInstance;
+    const internal = new Set(boxed.components.filter((item) => item.type === 'relay_spdt').map((item) => item.id));
+    const originalWires = [...boxed.wires];
+    const crossings = originalWires.filter((wire) => internal.has(wire.from.id) !== internal.has(wire.to.id));
+    const markerIds: string[] = [];
+    const externalEnds = crossings.map((wire, index) => {
+      const inside = internal.has(wire.from.id) ? wire.from : wire.to;
+      const outside = internal.has(wire.from.id) ? wire.to : wire.from;
+      const direction = boxed.getComponent(outside.id)?.type === 'lamp' ? 'output' : 'input';
+      markerIds.push(...addMarkers(boxed, inside.id, [{ side: inside.side, direction, name: `boundary-${index}` }], `alu-${index}`));
+      return outside;
+    });
+    boxed.openCustomEditor();
+    boxed.customSelection = new Set([...internal, ...markerIds]);
+    boxed.saveCustomComponent();
+    const definition = boxed.customLibrary[0];
+    expect(definition.ports).toHaveLength(crossings.length);
+    boxed.components = boxed.components.filter((item) => !internal.has(item.id) && !markerIds.includes(item.id));
+    boxed.wires = originalWires.filter((wire) => !internal.has(wire.from.id) && !internal.has(wire.to.id));
+    boxed.addCustomComponent(definition);
+    const box = boxed.selectedComponent!;
+    externalEnds.forEach((endpoint, index) => {
+      const port = definition.ports.find((entry) => entry.name === `boundary-${index}`)!;
+      boxed.wires.push({ id: `boundary-wire-${index}`, from: endpoint, to: { id: box.id, side: port.id }, energized: false });
+    });
+
+    original.runSimulation();
+    boxed.runSimulation();
+    for (const switchName of ['s1', 'a', 's1']) {
+      vi.advanceTimersByTime(200);
+      expect(boxed.components.filter((item) => item.type === 'lamp').map((item) => item.energized))
+        .toEqual(original.components.filter((item) => item.type === 'lamp').map((item) => item.energized));
+      original.toggleSwitch(original.components.find((item) => item.label === switchName)!);
+      boxed.toggleSwitch(boxed.components.find((item) => item.label === switchName)!);
+    }
+    vi.advanceTimersByTime(200);
+    expect(boxed.components.filter((item) => item.type === 'lamp').map((item) => item.energized))
+      .toEqual(original.components.filter((item) => item.type === 'lamp').map((item) => item.energized));
+    originalFixture.destroy();
+    boxedFixture.destroy();
+  });
+
+  it('creates a reusable component from selected parts and named markers', () => {
+    const { fixture, app } = timedRelayCircuit();
+    const markers = addMarkers(app, 'r', [
+      { side: 'A1', direction: 'input', name: 'Control' },
+      { side: 'NO', direction: 'output', name: 'Result' },
+    ]);
+    fixture.detectChanges();
+    app.openCustomEditor();
+    app.customSelection = new Set(['r', 'l', ...markers]);
+    app.customName = 'Relay module';
+    app.saveCustomComponent();
+    expect(app.customLibrary[0].components.map((item) => item.id)).toEqual(['r', 'l', ...markers]);
+    expect(app.customLibrary[0].wires.map((wire) => wire.id)).toEqual(['w5', 'wire-marker-0', 'wire-marker-1']);
+    expect(app.customLibrary[0].ports.map((port) => [port.name, port.direction])).toEqual([
+      ['Control', 'input'], ['Result', 'output'],
+    ]);
+
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.customLibrary[0].name).toBe('Relay module');
+    restored.componentInstance.addCustomComponent(restored.componentInstance.customLibrary[0]);
+    const box = restored.componentInstance.components[0];
+    expect(restored.componentInstance.getPins(box).map((pin) => [pin.name, pin.x])).toEqual([
+      ['Control', 0], ['Result', 176],
+    ]);
+  });
+
+  it('exports a saved grouped circuit as its own file', () => {
+    const definition = savedDefinition('sample', 'Sample module');
+    localStorage.setItem('rele-lab-components', JSON.stringify([definition]));
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const createObjectURL = vi.fn().mockReturnValue('blob:grouped-circuit');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    (fixture.nativeElement.querySelector('[aria-label="Save Sample module as file"]') as HTMLButtonElement).click();
+
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:grouped-circuit');
+    expect(click).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.toastMessage).toBe('Grouped circuit exported.');
+    click.mockRestore();
+    vi.unstubAllGlobals();
+    fixture.destroy();
+  });
+
+  it('loads a grouped-circuit file into the workbench and library', async () => {
+    const definition = savedDefinition('imported', 'Imported module');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('[aria-label="Load grouped circuit"]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [{ text: () => Promise.resolve(JSON.stringify(definition)) }],
+    });
+
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(fixture.componentInstance.components).toHaveLength(1));
+    await vi.waitFor(() => expect(
+      fixture.nativeElement.querySelector('[aria-label="Add Imported module"]'),
+    ).not.toBeNull());
+
+    expect(fixture.componentInstance.components[0].type).toBe('custom');
+    expect(fixture.componentInstance.selectedComponent?.custom?.name).toBe('Imported module');
+    expect(fixture.componentInstance.customLibrary.map((entry) => entry.name)).toEqual(['Imported module']);
+    const storedLibrary = JSON.parse(localStorage.getItem('rele-lab-components')!);
+    expect(storedLibrary.roots).toEqual(['imported']);
+    expect(storedLibrary.definitions[0].name).toBe('Imported module');
+    fixture.destroy();
+  });
+
+  it('exports and imports a grouped circuit with shared nested definitions', async () => {
+    const inner = savedDefinition('inner', 'Inner');
+    const outer = {
+      id: 'outer', name: 'Outer',
+      components: ['a', 'b'].map((id) => ({
+        id, type: 'custom' as const, x: 0, y: 0, label: 'Inner',
+        on: false, energized: false, custom: structuredClone(inner),
+      })),
+      wires: [],
+      ports: [{ id: 'p', name: 'In', direction: 'input' as const, endpoint: { id: 'a', side: 'port-0' } }],
+    };
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const createObjectURL = vi.fn().mockReturnValue('blob:grouped');
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    fixture.componentInstance.saveCustomComponentFile(outer);
+    const blob = createObjectURL.mock.calls[0][0] as Blob;
+    const text = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+    const saved = JSON.parse(text);
+    expect(saved.version).toBe(2);
+    expect(saved.root).toBe('outer');
+    expect(saved.definitions).toHaveLength(2);
+    expect(saved.definitions.find((entry: { id: string }) => entry.id === 'outer').components
+      .map((item: { customId: string }) => item.customId)).toEqual(['inner', 'inner']);
+    const input = fixture.nativeElement.querySelector('[aria-label="Load grouped circuit"]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { configurable: true, value: [{ text: () => Promise.resolve(text) }] });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(fixture.componentInstance.selectedComponent?.custom?.name).toBe('Outer'));
+    expect(fixture.componentInstance.customLibrary.map((entry) => entry.name)).toEqual(['Outer', 'Inner']);
+    const storedLibrary = JSON.parse(localStorage.getItem('rele-lab-components')!);
+    expect(storedLibrary.roots).toEqual(['outer', 'inner']);
+    expect(storedLibrary.definitions).toHaveLength(2);
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.customLibrary.map((entry) => entry.name)).toEqual(['Outer', 'Inner']);
+    restored.destroy();
+    click.mockRestore();
+    vi.unstubAllGlobals();
+    fixture.destroy();
+  });
+
+  it('simulates separate instances of a custom relay and restores their connections', () => {
+    vi.useFakeTimers();
+    const { fixture, app } = timedRelayCircuit();
+    const markers = addMarkers(app, 'r', [
+      { side: 'COM', direction: 'input', name: 'COM' },
+      { side: 'NO', direction: 'output', name: 'NO' },
+      { side: 'A1', direction: 'input', name: 'A1' },
+      { side: 'A2', direction: 'input', name: 'A2' },
+    ]);
+    app.openCustomEditor();
+    app.customSelection = new Set(['r', ...markers]);
+    app.saveCustomComponent();
+    const definition = app.customLibrary[0];
+    const port = (name: string) => definition.ports.find((entry) => entry.name === name)!.id;
+    app.components = app.components.filter((item) => item.id === 'b' || item.id === 's' || item.id === 'l');
+    const secondSwitch = { ...app.components[1], id: 's2', label: 'S2' };
+    const secondLamp = { ...app.components[2], id: 'l2', label: 'L2' };
+    app.components.push(secondSwitch, secondLamp);
+    app.wires = [];
+    app.addCustomComponent(definition);
+    const first = app.selectedComponent!;
+    app.addCustomComponent(definition);
+    const second = app.selectedComponent!;
+    for (const [index, box, switchId, lampId] of [[1, first, 's', 'l'], [2, second, 's2', 'l2']] as const) {
+      const connect = (n: number, fromId: string, fromSide: string, toId: string, toSide: string) =>
+        app.wires.push({ id: `test-${index}-${n}`, from: { id: fromId, side: fromSide }, to: { id: toId, side: toSide }, energized: false });
+      connect(1, 'b', 'right', switchId, 'left');
+      connect(2, switchId, 'right', box.id, port('A1'));
+      connect(3, box.id, port('A2'), 'b', 'left');
+      connect(4, 'b', 'right', box.id, port('COM'));
+      connect(5, box.id, port('NO'), lampId, 'left');
+      connect(6, lampId, 'right', 'b', 'left');
+    }
+    app.runSimulation();
+    app.toggleSwitch(app.components.find((item) => item.id === 's')!);
+    vi.advanceTimersByTime(20);
+    expect([app.components.find((item) => item.id === 'l')!.energized, secondLamp.energized]).toEqual([true, false]);
+    app.toggleSwitch(secondSwitch);
+    vi.advanceTimersByTime(20);
+    expect(secondLamp.energized).toBe(true);
+    app.toggleSwitch(app.components.find((item) => item.id === 's')!);
+    vi.advanceTimersByTime(10);
+    expect([app.components.find((item) => item.id === 'l')!.energized, secondLamp.energized]).toEqual([false, true]);
+    app.runSimulation();
+    app.saveProject();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.components.filter((item) => item.type === 'custom')).toHaveLength(2);
+    expect(restored.componentInstance.wires).toHaveLength(12);
+    restored.componentInstance.runSimulation();
+    vi.advanceTimersByTime(20);
+    expect(restored.componentInstance.components.filter((item) => item.type === 'lamp').map((item) => item.energized)).toEqual([false, true]);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('runs a clock inside a custom component', () => {
+    vi.useFakeTimers();
+    const { app, fixture } = timedRelayCircuit();
+    app.components.push({ id: 'clock', type: 'clock', x: 0, y: 0, label: 'Clock', on: false, energized: false, intervalMs: 100 });
+    const markers = addMarkers(app, 'clock', [
+      { side: 'left', direction: 'input', name: 'Clock in' },
+      { side: 'right', direction: 'output', name: 'Clock out' },
+    ]);
+    app.openCustomEditor();
+    app.customSelection = new Set(['clock', ...markers]);
+    app.saveCustomComponent();
+    const definition = app.customLibrary[0];
+    app.components = app.components.filter((item) => item.id === 'b' || item.id === 'l');
+    app.wires = [];
+    app.addCustomComponent(definition);
+    const left = definition.ports.find((entry) => entry.name === 'Clock in')!.id;
+    const right = definition.ports.find((entry) => entry.name === 'Clock out')!.id;
+    const inner = app.selectedComponent!;
+    const outerMarkers = addMarkers(app, inner.id, [
+      { side: left, direction: 'input', name: 'Nested in' },
+      { side: right, direction: 'output', name: 'Nested out' },
+    ], 'outer');
+    app.openCustomEditor();
+    app.customSelection = new Set([inner.id, ...outerMarkers]);
+    app.customName = 'Nested clock';
+    app.saveCustomComponent();
+    const outer = app.customLibrary[1];
+    app.deleteSelection();
+    app.addCustomComponent(outer);
+    const box = app.selectedComponent!;
+    const outerLeft = outer.ports.find((entry) => entry.name === 'Nested in')!.id;
+    const outerRight = outer.ports.find((entry) => entry.name === 'Nested out')!.id;
+    app.wires = [
+      { id: '1', from: { id: 'b', side: 'right' }, to: { id: box.id, side: outerLeft }, energized: false },
+      { id: '2', from: { id: box.id, side: outerRight }, to: { id: 'l', side: 'left' }, energized: false },
+      { id: '3', from: { id: 'l', side: 'right' }, to: { id: 'b', side: 'left' }, energized: false },
+    ];
+    const lamp = app.components.find((item) => item.id === 'l')!;
+    app.runSimulation();
+    expect(lamp.energized).toBe(false);
+    vi.advanceTimersByTime(100);
+    expect(lamp.energized).toBe(true);
+    vi.advanceTimersByTime(100);
+    expect(lamp.energized).toBe(false);
+    app.runSimulation();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.customLibrary).toHaveLength(2);
+    restored.destroy();
+    fixture.destroy();
+  });
 
   it('delays SPDT contact and lamp transitions and cancels short coil pulses', () => {
     vi.useFakeTimers();
@@ -182,7 +728,8 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Relay SPDT');
-    expect(fixture.nativeElement.querySelectorAll('.component-option').length).toBe(7);
+    expect(fixture.nativeElement.querySelector('[aria-label="Add Input"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[aria-label="Add Output"]')).not.toBeNull();
   });
 
   it('toggles the clock output at its configured interval and stops with the simulation', () => {
@@ -820,6 +1367,85 @@ describe('App', () => {
     expect(markers[0].style.left).not.toBe(markers[1].style.left);
     expect(fixture.nativeElement.querySelectorAll('.wire-path').length).toBe(1);
     expect(app.powerConnection(app.wires[2])).toBeUndefined();
+  });
+
+  it('shows a battery-connected input name at each destination without changing the circuit', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.components = [
+      { id: 'b', type: 'battery', x: 30, y: 200, label: 'B', on: false, energized: false },
+      { id: 'i', type: 'input', x: 200, y: 100, label: 'S1', on: false, energized: false },
+      { id: 's', type: 'switch', x: 400, y: 100, label: 'S', on: false, energized: false },
+      { id: 'l', type: 'lamp', x: 700, y: 100, label: 'L', on: false, energized: false },
+      { id: 'u', type: 'input', x: 200, y: 300, label: 'Unpowered', on: false, energized: false },
+    ];
+    app.wires = [
+      { id: 'supply', from: { id: 'i', side: 'left' }, to: { id: 'b', side: 'right' }, energized: false },
+      { id: 'input-wire', from: { id: 's', side: 'left' }, to: { id: 'i', side: 'right' }, energized: false },
+      { id: 'load', from: { id: 's', side: 'right' }, to: { id: 'l', side: 'left' }, energized: false },
+      { id: 'return', from: { id: 'l', side: 'right' }, to: { id: 'b', side: 'left' }, energized: false },
+      { id: 'unpowered', from: { id: 'u', side: 'right' }, to: { id: 's', side: 'right' }, energized: false },
+    ];
+    fixture.detectChanges();
+    const label = fixture.nativeElement.querySelector('[data-id="s"] [data-wire-id="input-wire"]') as HTMLButtonElement;
+    expect(label.textContent?.trim()).toBe('S1');
+    expect(app.wirePath(app.wires[1])).toBe('');
+    expect(app.wirePath(app.wires[4])).not.toBe('');
+    expect(fixture.nativeElement.querySelectorAll('.wire-path')).toHaveLength(2);
+    (fixture.nativeElement.querySelector('[data-id="i"]') as HTMLElement).click();
+    fixture.detectChanges();
+    const name = fixture.nativeElement.querySelector('input[aria-label="Label"], input.text-input') as HTMLInputElement;
+    name.value = 'Signal';
+    name.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-id="s"] [data-wire-id="input-wire"]')?.textContent.trim()).toBe('Signal');
+    app.runSimulation();
+    app.toggleSwitch(app.components[2]);
+    expect(app.components[3].energized).toBe(true);
+    app.runSimulation();
+    app.saveProject();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.nativeElement.querySelector('[data-wire-id="input-wire"]')?.textContent.trim()).toBe('Signal');
+    restored.destroy();
+
+    (fixture.nativeElement.querySelector('[data-id="i"] [data-wire-id="supply"]') as HTMLButtonElement).click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-wire-id="input-wire"]')).toBeNull();
+    expect(app.wirePath(app.wires.find((wire) => wire.id === 'input-wire')!)).not.toBe('');
+    fixture.destroy();
+  });
+
+  it('keeps input labels distinct, selectable, and separate from battery polarity markers', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.components = [
+      { id: 'b', type: 'battery', x: 30, y: 100, label: 'B', on: false, energized: false },
+      { id: 'i1', type: 'input', x: 200, y: 100, label: 'A', on: false, energized: false },
+      { id: 'i2', type: 'input', x: 200, y: 300, label: 'B input', on: false, energized: false },
+      { id: 'r', type: 'relay_spdt', x: 500, y: 200, label: 'R', on: false, energized: false, rotation: 90 },
+    ];
+    app.wires = [
+      { id: 'p1', from: { id: 'b', side: 'right' }, to: { id: 'i1', side: 'left' }, energized: false },
+      { id: 'p2', from: { id: 'i2', side: 'left' }, to: { id: 'b', side: 'right' }, energized: false },
+      { id: 'direct', from: { id: 'b', side: 'left' }, to: { id: 'r', side: 'A1' }, energized: false },
+      { id: 'named1', from: { id: 'i1', side: 'right' }, to: { id: 'r', side: 'A1' }, energized: false },
+      { id: 'named2', from: { id: 'r', side: 'A1' }, to: { id: 'i2', side: 'right' }, energized: false },
+    ];
+    fixture.detectChanges();
+    const group = fixture.nativeElement.querySelector('[data-id="r"] .input-marker-group') as HTMLElement;
+    expect(group.style.transform).toContain('rotate(-90deg)');
+    expect([...group.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['A', 'B input']);
+    expect(group.style.left).not.toBe((fixture.nativeElement.querySelector('[data-wire-id="direct"]') as HTMLElement).style.left);
+    (fixture.nativeElement.querySelector('[data-wire-id="named2"]') as HTMLButtonElement).click();
+    expect(app.selected).toEqual({ kind: 'wire', id: 'named2' });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+    fixture.detectChanges();
+    expect(app.wires.some((wire) => wire.id === 'named2')).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-wire-id="named1"]')?.textContent.trim()).toBe('A');
+    fixture.destroy();
   });
 
   it('takes a local rounded detour around a component and updates when it moves', () => {

@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "name": "1 bit register",
+  "relayDelayMultiplier": 1,
+  "components": [
+    {
+      "id": "c-833",
+      "type": "relay_spdt",
+      "x": 662,
+      "y": 412,
+      "label": "Q",
+      "on": false,
+      "energized": false,
+      "rotation": 270
+    },
+    {
+      "id": "c-834",
+      "type": "relay_spdt",
+      "x": 673,
+      "y": 565,
+      "label": "L",
+      "on": false,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-835",
+      "type": "battery",
+      "x": 348,
+      "y": 336,
+      "label": "Battery",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-839",
+      "type": "switch",
+      "x": 682,
+      "y": 804,
+      "label": "d",
+      "on": false,
+      "energized": false,
+      "rotation": 270
+    },
+    {
+      "id": "c-841",
+      "type": "push_button_no",
+      "x": 389,
+      "y": 640,
+      "label": "load",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-849",
+      "type": "push_button_nc",
+      "x": 322,
+      "y": 444,
+      "label": "reset",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-865",
+      "type": "input",
+      "x": 504,
+      "y": 358,
+      "label": "reset",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-866",
+      "type": "input",
+      "x": 496,
+      "y": 578,
+      "label": "load",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-876",
+      "type": "output",
+      "x": 588,
+      "y": 729,
+      "label": "data",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-880",
+      "type": "input",
+      "x": 673,
+      "y": 320,
+      "label": "v-",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-845",
+      "from": {
+        "id": "c-839",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-835",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-847",
+      "from": {
+        "id": "c-833",
+        "side": "A2"
+      },
+      "to": {
+        "id": "c-834",
+        "side": "COM"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-848",
+      "from": {
+        "id": "c-833",
+        "side": "NO"
+      },
+      "to": {
+        "id": "c-833",
+        "side": "A2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-851",
+      "from": {
+        "id": "c-849",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-835",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-867",
+      "from": {
+        "id": "c-849",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-865",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-868",
+      "from": {
+        "id": "c-865",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-833",
+        "side": "COM"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-870",
+      "from": {
+        "id": "c-841",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-866",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-871",
+      "from": {
+        "id": "c-866",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-834",
+        "side": "A2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-872",
+      "from": {
+        "id": "c-841",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-835",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-877",
+      "from": {
+        "id": "c-834",
+        "side": "NO"
+      },
+      "to": {
+        "id": "c-876",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-878",
+      "from": {
+        "id": "c-876",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-839",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-882",
+      "from": {
+        "id": "c-880",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-835",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-883",
+      "from": {
+        "id": "c-880",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-833",
+        "side": "A1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-884",
+      "from": {
+        "id": "c-880",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-834",
+        "side": "A1"
+      },
+      "energized": false
+    }
+  ]
+}

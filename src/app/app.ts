@@ -6,8 +6,8 @@ import alu74181Example from '../../public/alu-74181.json';
 import latchMemoryExample from '../../public/latch-memory.json';
 import counterExample from '../../public/counter.json';
 
-type ComponentType = 'battery' | 'switch' | 'push_button_no' | 'push_button_nc' | 'clock' | 'relay' | 'relay_spdt' | 'contact' | 'lamp' | 'fuse';
-type TerminalSide = 'left' | 'right' | 'COM' | 'NC' | 'NO' | 'A1' | 'A2';
+type ComponentType = 'battery' | 'switch' | 'push_button_no' | 'push_button_nc' | 'clock' | 'relay' | 'relay_spdt' | 'contact' | 'lamp' | 'fuse' | 'input' | 'output' | 'custom';
+type TerminalSide = string;
 type ToolMode = 'select' | 'wire';
 type RelayDelayMultiplier = 1 | 10 | 100 | 1000;
 
@@ -64,7 +64,34 @@ const COMPONENT_ARTWORK: Record<ComponentType, { inactive: string; active: strin
     inactive: '<svg viewBox="0 0 136 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M0 34H52M84 34H136M52 21H84V43H52Z"/></svg>',
     active: '<svg viewBox="0 0 136 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M0 34H52M84 34H136M52 21H84V43H52Z"/></svg>',
   },
+  input: {
+    inactive: '<svg viewBox="0 0 136 44" fill="none" stroke="currentColor" stroke-width="2"><path d="M0 34H47M89 34H136M47 22H77L89 34 77 46H47Z"/></svg>',
+    active: '<svg viewBox="0 0 136 44" fill="none" stroke="currentColor" stroke-width="2"><path d="M0 34H47M89 34H136M47 22H77L89 34 77 46H47Z"/></svg>',
+  },
+  output: {
+    inactive: '<svg viewBox="0 0 136 44" fill="none" stroke="currentColor" stroke-width="2"><path d="M0 34H47M89 34H136M47 22H77L89 34 77 46H47Z"/><circle cx="68" cy="34" r="4"/></svg>',
+    active: '<svg viewBox="0 0 136 44" fill="none" stroke="currentColor" stroke-width="2"><path d="M0 34H47M89 34H136M47 22H77L89 34 77 46H47Z"/><circle cx="68" cy="34" r="4"/></svg>',
+  },
+  custom: {
+    inactive: '<svg viewBox="0 0 136 44"></svg>',
+    active: '<svg viewBox="0 0 136 44"></svg>',
+  },
 };
+
+interface CustomPort {
+  id: string;
+  name: string;
+  direction: 'input' | 'output';
+  endpoint: WireEndpoint;
+}
+
+interface CustomDefinition {
+  id: string;
+  name: string;
+  components: CircuitComponent[];
+  wires: CircuitWire[];
+  ports: CustomPort[];
+}
 
 interface CircuitComponent {
   id: string;
@@ -77,7 +104,11 @@ interface CircuitComponent {
   pinLabels?: Partial<Record<TerminalSide, string>>;
   rotation?: number;
   intervalMs?: number;
+  custom?: CustomDefinition;
 }
+
+type StoredComponent = Omit<CircuitComponent, 'custom'> & { customId?: string };
+type StoredDefinition = Omit<CustomDefinition, 'components'> & { components: StoredComponent[] };
 
 interface WireEndpoint {
   id: string;
@@ -96,6 +127,12 @@ interface PowerConnection {
   source: CircuitComponent;
   endpoint: WireEndpoint;
   polarity: '+' | '-';
+}
+
+interface InputConnection {
+  wire: CircuitWire;
+  source: CircuitComponent;
+  endpoint: WireEndpoint;
 }
 
 interface TerminalPin {
@@ -147,7 +184,7 @@ export class App implements OnInit, OnDestroy {
   @ViewChild('canvasWrap') private canvasWrapRef?: ElementRef<HTMLDivElement>;
   @ViewChild('wireLayer') private wireLayerRef?: ElementRef<SVGSVGElement>;
 
-  readonly componentOrder: ComponentType[] = ['battery', 'switch', 'push_button_no', 'push_button_nc', 'clock', 'relay_spdt', 'lamp'];
+  readonly componentOrder: ComponentType[] = ['battery', 'switch', 'push_button_no', 'push_button_nc', 'clock', 'relay_spdt', 'lamp', 'input', 'output'];
   readonly componentScale = COMPONENT_SCALE;
   readonly relayDelayMultipliers: RelayDelayMultiplier[] = [1, 10, 100, 1000];
   readonly definitions: Record<ComponentType, { name: string; short: string; info: string }> = {
@@ -161,6 +198,9 @@ export class App implements OnInit, OnDestroy {
     contact: { name: 'NO contact', short: 'NO contact', info: 'Normally-open contact' },
     lamp: { name: 'Lamp', short: 'Lamp', info: '24 V indicator' },
     fuse: { name: 'Fuse', short: 'Fuse', info: 'Circuit protection' },
+    input: { name: 'Input', short: 'Input', info: 'External input · circuit on the right' },
+    output: { name: 'Output', short: 'Output', info: 'Circuit on the left · external output' },
+    custom: { name: 'Custom component', short: 'Custom', info: 'Reusable circuit' },
   };
   private readonly symbolMarkup: Record<ComponentType, string> = {
     battery: '<svg viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 19h17m21 0h16M25 10v18m6-13v8m5-13v18m6-13v8"/></svg>',
@@ -173,6 +213,9 @@ export class App implements OnInit, OnDestroy {
     contact: '<svg viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20h15m24 0h15M20 20l22-12"/><circle cx="20" cy="20" r="2"/><circle cx="44" cy="20" r="2"/></svg>',
     lamp: '<svg viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 19h14m26 0h14"/><circle cx="32" cy="19" r="12"/><path d="m26 13 12 12m0-12L26 25"/></svg>',
     fuse: '<svg viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 19h13m28 0h13"/><rect x="18" y="11" width="28" height="16" rx="3"/><path d="M23 19h18"/></svg>',
+    input: '<svg viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19h12m32 0h12M16 9h22l10 10-10 10H16Z"/></svg>',
+    output: '<svg viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19h12m32 0h12M16 9h22l10 10-10 10H16Z"/><circle cx="30" cy="19" r="3"/></svg>',
+    custom: '<svg viewBox="0 0 64 38" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h12M4 25h12M48 13h12M48 25h12"/><rect x="16" y="5" width="32" height="28" rx="3"/></svg>',
   };
   readonly symbols: Record<ComponentType, SafeHtml>;
   private readonly componentArtwork: Record<ComponentType, { inactive: SafeHtml; active: SafeHtml }>;
@@ -210,6 +253,17 @@ export class App implements OnInit, OnDestroy {
   examplesOpen = false;
   zoom = 100;
   toastMessage = '';
+  customLibrary: CustomDefinition[] = [];
+  private customLibraryReadFailed = false;
+  private customLibraryDirty = false;
+  customEditorOpen = false;
+  customName = '';
+  customSelection = new Set<string>();
+  private simulationItems: CircuitComponent[] = [];
+  private readonly internalItems = new Map<string, CircuitComponent>();
+  private simulationBridges: CircuitEdge[] = [];
+  private simulationWires: CircuitWire[] = [];
+  private simulationScopes = new Map<string, string>();
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private idCounter = 1;
   private dragState: { item: CircuitComponent; offsetX: number; offsetY: number } | null = null;
@@ -238,6 +292,9 @@ export class App implements OnInit, OnDestroy {
       contact: trust(this.symbolMarkup.contact),
       lamp: trust(this.symbolMarkup.lamp),
       fuse: trust(this.symbolMarkup.fuse),
+      input: trust(this.symbolMarkup.input),
+      output: trust(this.symbolMarkup.output),
+      custom: trust(this.symbolMarkup.custom),
     };
     this.componentArtwork = {
       battery: { inactive: trust(COMPONENT_ARTWORK.battery.inactive), active: trust(COMPONENT_ARTWORK.battery.active) },
@@ -250,6 +307,9 @@ export class App implements OnInit, OnDestroy {
       contact: { inactive: trust(COMPONENT_ARTWORK.contact.inactive), active: trust(COMPONENT_ARTWORK.contact.active) },
       lamp: { inactive: trust(COMPONENT_ARTWORK.lamp.inactive), active: trust(COMPONENT_ARTWORK.lamp.active) },
       fuse: { inactive: trust(COMPONENT_ARTWORK.fuse.inactive), active: trust(COMPONENT_ARTWORK.fuse.active) },
+      input: { inactive: trust(COMPONENT_ARTWORK.input.inactive), active: trust(COMPONENT_ARTWORK.input.active) },
+      output: { inactive: trust(COMPONENT_ARTWORK.output.inactive), active: trust(COMPONENT_ARTWORK.output.active) },
+      custom: { inactive: trust(COMPONENT_ARTWORK.custom.inactive), active: trust(COMPONENT_ARTWORK.custom.active) },
     };
   }
 
@@ -294,7 +354,8 @@ export class App implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    if (this.loadProject()) this.showToast('Previous project loaded.');
+    this.loadCustomLibrary();
+    if (this.loadProject()) this.showProjectLoaded('Previous project loaded.');
   }
 
   ngOnDestroy(): void {
@@ -305,8 +366,12 @@ export class App implements OnInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
+    if (this.customEditorOpen) {
+      if (event.key === 'Escape') this.customEditorOpen = false;
+      return;
+    }
     const target = event.target;
-    const editing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+    const editing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
       this.saveProject();
@@ -342,12 +407,21 @@ export class App implements OnInit, OnDestroy {
   }
 
   getPins(item: CircuitComponent): TerminalPin[] {
+    if (item.type === 'custom' && item.custom) {
+      return item.custom.ports.map((port) => {
+        const index = item.custom!.ports.filter((entry) => entry.direction === port.direction).indexOf(port);
+        return { side: port.id, name: port.name, label: port.name, x: port.direction === 'input' ? 0 : 176, y: 38 + index * 30 };
+      });
+    }
     if (item.type !== 'relay_spdt') return this.simplePins;
     return this.coilSwaps().has(item.id) ? this.swappedRelayPins : this.relayPins;
   }
 
   pinName(item: CircuitComponent | undefined, side: TerminalSide): string {
+    if (item?.type === 'custom') return item.custom?.ports.find((port) => port.id === side)?.name ?? side;
     if (item?.type === 'relay_spdt') return this.relayPins.find((pin) => pin.side === side)?.name ?? side;
+    if (item?.type === 'input') return side === 'left' ? 'external' : 'circuit';
+    if (item?.type === 'output') return side === 'left' ? 'circuit' : 'external';
     return side === 'left' ? 'left' : 'right';
   }
 
@@ -387,6 +461,171 @@ export class App implements OnInit, OnDestroy {
     this.components = [...this.components, item];
     this.selected = { kind: 'component', id: item.id };
     this.setTool('select');
+  }
+
+  openCustomEditor(): void {
+    if (this.running || !this.components.length) {
+      this.showToast('Stop the simulation and add components first.');
+      return;
+    }
+    this.customName = this.projectName;
+    this.customSelection = new Set(this.components.map((item) => item.id));
+    this.customEditorOpen = true;
+  }
+
+  setCustomSelection(id: string, event: Event): void {
+    if ((event.target as HTMLInputElement).checked) this.customSelection.add(id);
+    else this.customSelection.delete(id);
+  }
+
+  selectCustomComponents(selectAll: boolean): void {
+    this.customSelection = new Set(selectAll ? this.components.map((item) => item.id) : []);
+  }
+
+  isMarkerConnectedToSelection(item: CircuitComponent): boolean {
+    const side = item.type === 'input' ? 'right' : 'left';
+    return this.wires.some((wire) =>
+      (wire.from.id === item.id && wire.from.side === side && this.customSelection.has(wire.to.id)) ||
+      (wire.to.id === item.id && wire.to.side === side && this.customSelection.has(wire.from.id)),
+    );
+  }
+
+  updateCustomName(event: Event): void {
+    this.customName = (event.target as HTMLInputElement).value;
+  }
+
+  saveCustomComponent(): void {
+    const name = this.customName.trim();
+    const selected = this.components.filter((item) => this.customSelection.has(item.id));
+    const markers = selected.filter((item) => item.type === 'input' || item.type === 'output');
+    if (!name || !markers.length || markers.some((item) => !item.label.trim())) {
+      this.showToast('Choose a name and at least one named Input or Output component.');
+      return;
+    }
+    const definition: CustomDefinition = {
+      id: crypto.randomUUID(),
+      name,
+      components: structuredClone(selected),
+      wires: structuredClone(this.wires.filter((wire) => this.customSelection.has(wire.from.id) && this.customSelection.has(wire.to.id))),
+      ports: markers.map((item, index) => ({
+        id: `port-${index}`,
+        name: item.label.trim(),
+        direction: item.type === 'input' ? 'input' : 'output',
+        endpoint: { id: item.id, side: item.type === 'input' ? 'right' : 'left' },
+      })),
+    };
+    if (!this.isCustomDefinition(definition)) {
+      this.showToast('The selected circuit cannot be saved as a component.');
+      return;
+    }
+    if (this.customLibraryReadFailed) {
+      this.showToast('The saved component library could not be read; it was not overwritten.');
+      return;
+    }
+    const library = [...this.customLibrary, definition];
+    try {
+      this.saveCustomLibrary(library);
+    } catch {
+      this.showToast('The component could not be saved in the browser.');
+      return;
+    }
+    this.customLibrary = library;
+    this.customLibraryDirty = false;
+    this.customEditorOpen = false;
+    this.showToast('Component saved to the library.');
+  }
+
+  saveCustomComponentFile(definition: CustomDefinition): void {
+    try {
+      const { components, definitions } = this.storeComponents([{
+        id: 'root', type: 'custom', x: 0, y: 0, label: definition.name,
+        on: false, energized: false, custom: definition,
+      }]);
+      const blob = new Blob([JSON.stringify({
+        version: 2, kind: 'grouped-circuit', root: components[0].customId, definitions,
+      }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${definition.name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'circuito-agrupado'}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      this.showToast('Grouped circuit exported.');
+    } catch {
+      this.showToast('The grouped circuit could not be exported.');
+    }
+  }
+
+  importCustomComponent(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (this.running) {
+      this.showToast('Stop the simulation before adding components.');
+      return;
+    }
+
+    file.text().then((text) => {
+      try {
+        const value: unknown = JSON.parse(text);
+        const definition = this.readGroupedComponent(value);
+        if (!definition) {
+          this.showToast('The file does not contain a valid grouped circuit.');
+          return;
+        }
+        this.registerProjectComponents([{
+          id: 'imported-custom-component',
+          type: 'custom',
+          x: 0,
+          y: 0,
+          label: definition.name,
+          on: false,
+          energized: false,
+          custom: definition,
+        }]);
+        this.addCustomComponent(definition);
+        this.showProjectLoaded('Grouped circuit loaded.');
+        this.changeDetector.markForCheck();
+      } catch {
+        this.showToast('The grouped circuit file could not be read.');
+      }
+    }).catch(() => {
+      this.showToast('The grouped circuit file could not be read.');
+    });
+  }
+
+  addCustomComponent(definition: CustomDefinition, position?: Point): void {
+    if (this.running) {
+      this.showToast('Stop the simulation before adding components.');
+      return;
+    }
+    this.addComponent('custom');
+    const item = this.selectedComponent;
+    if (!item) return;
+    item.custom = structuredClone(definition);
+    item.label = definition.name;
+    if (position) {
+      item.x = Math.max(12, Math.round(position.x - 88));
+      item.y = Math.max(40, Math.round(position.y - this.componentSize(item).height / 2));
+    }
+  }
+
+  startCustomLibraryDrag(event: DragEvent, definition: CustomDefinition): void {
+    event.dataTransfer?.setData('application/x-relay-component', definition.id);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+  }
+
+  dropCustomComponent(event: DragEvent): void {
+    const id = event.dataTransfer?.getData('application/x-relay-component');
+    const definition = this.customLibrary.find((entry) => entry.id === id);
+    if (!definition) return;
+    event.preventDefault();
+    this.addCustomComponent(definition, this.pointerPosition(event));
+  }
+
+  allowCustomDrop(event: DragEvent): void {
+    if (event.dataTransfer?.types.includes('application/x-relay-component')) event.preventDefault();
   }
 
   setTool(tool: ToolMode): void {
@@ -536,7 +775,7 @@ export class App implements OnInit, OnDestroy {
     this.connectingFrom = null;
   }
 
-  private pointerPosition(event: PointerEvent): Point {
+  private pointerPosition(event: MouseEvent): Point {
     const rect = this.canvasRef?.nativeElement.getBoundingClientRect();
     if (!rect) return { x: event.clientX, y: event.clientY };
     return {
@@ -566,7 +805,8 @@ export class App implements OnInit, OnDestroy {
     const sourceEndpoint = from.type === 'battery' ? wire.from : wire.to;
     const endpoint = from.type === 'battery' ? wire.to : wire.from;
     if ((sourceEndpoint.side !== 'left' && sourceEndpoint.side !== 'right') ||
-      !(target.type === 'relay_spdt' ? this.relayPins : this.simplePins).some((pin) => pin.side === endpoint.side)) return undefined;
+      !(target.type === 'custom' ? this.getPins(target) : target.type === 'relay_spdt' ? this.relayPins : this.simplePins)
+        .some((pin) => pin.side === endpoint.side)) return undefined;
     return {
       wire,
       source,
@@ -582,6 +822,38 @@ export class App implements OnInit, OnDestroy {
     });
   }
 
+  inputConnection(wire: CircuitWire): InputConnection | undefined {
+    const from = this.getComponent(wire.from.id);
+    const to = this.getComponent(wire.to.id);
+    if (!from || !to || from.id === to.id || from.type === 'battery' || to.type === 'battery') return undefined;
+    const connectedToBattery = (item: CircuitComponent): boolean =>
+      item.type === 'input' && this.wires.some((candidate) =>
+        (candidate.from.id === item.id || candidate.to.id === item.id) &&
+        this.powerConnection(candidate)?.endpoint.id === item.id);
+    const fromInput = connectedToBattery(from);
+    const toInput = connectedToBattery(to);
+    if (!fromInput && !toInput) return undefined;
+    const sourceIsFrom = fromInput && (!toInput || from.id < to.id);
+    return {
+      wire,
+      source: sourceIsFrom ? from : to,
+      endpoint: sourceIsFrom ? wire.to : wire.from,
+    };
+  }
+
+  inputConnections(item: CircuitComponent, side: TerminalSide): InputConnection[] {
+    return this.wires.flatMap((wire) => {
+      if ((wire.from.id !== item.id || wire.from.side !== side) &&
+          (wire.to.id !== item.id || wire.to.side !== side)) return [];
+      const connection = this.inputConnection(wire);
+      return connection?.endpoint.id === item.id && connection.endpoint.side === side ? [connection] : [];
+    });
+  }
+
+  hiddenConnection(wire: CircuitWire): boolean {
+    return !!this.powerConnection(wire) || !!this.inputConnection(wire);
+  }
+
   wirePath(wire: CircuitWire): string {
     return this.wireRoute(wire).path;
   }
@@ -591,7 +863,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   private wireRoute(wire: CircuitWire): { path: string; blocked: boolean } {
-    if (this.powerConnection(wire)) return { path: '', blocked: false };
+    if (this.hiddenConnection(wire)) return { path: '', blocked: false };
     const layout = JSON.stringify([
       this.components.map((item) => [item.id, item.type, item.x, item.y, item.rotation]),
       this.wires.map((item) => [item.id, item.from.id, item.from.side, item.to.id, item.to.side]),
@@ -618,7 +890,7 @@ export class App implements OnInit, OnDestroy {
 
     for (const item of this.wires) {
       if (this.routeCache.has(item.id)) continue;
-      if (this.powerConnection(item)) continue;
+      if (this.hiddenConnection(item)) continue;
       const from = this.getComponent(item.from.id);
       const to = this.getComponent(item.to.id);
       if (!from || !to) {
@@ -646,10 +918,15 @@ export class App implements OnInit, OnDestroy {
 
   runSimulation(): void {
     this.running = !this.running;
-    if (this.running) this.startClockTimers();
-    else this.stopClockTimers();
+    if (this.running) {
+      this.refreshSimulationGraph();
+      this.startClockTimers();
+    } else {
+      this.stopClockTimers();
+      this.internalItems.clear();
+    }
     this.calculateSimulation();
-    if (this.running && !this.components.some((item) => item.type === 'battery')) {
+    if (this.running && !this.simulationItems.some((item) => item.type === 'battery')) {
       this.showToast('Add a battery to test continuity.');
     }
   }
@@ -681,7 +958,13 @@ export class App implements OnInit, OnDestroy {
   }
 
   saveProject(): void {
-    const project = this.projectData();
+    let project: ReturnType<App['projectData']>;
+    try {
+      project = this.projectData();
+    } catch {
+      this.showToast('The circuit could not be saved or exported.');
+      return;
+    }
     let savedLocally = true;
     try {
       localStorage.setItem('rele-lab-project', JSON.stringify(project));
@@ -709,7 +992,7 @@ export class App implements OnInit, OnDestroy {
           this.showToast('The file does not contain a valid project.');
           return;
         }
-        this.showToast('Project imported.');
+        this.showProjectLoaded('Project imported.');
       } catch {
         this.showToast('The project file could not be read.');
       }
@@ -719,17 +1002,20 @@ export class App implements OnInit, OnDestroy {
   }
 
   private projectData(): {
-    version: 1;
+    version: 2;
     name: string;
     relayDelayMultiplier: RelayDelayMultiplier;
-    components: CircuitComponent[];
+    components: StoredComponent[];
+    definitions: StoredDefinition[];
     wires: CircuitWire[];
   } {
+    const { components, definitions } = this.storeComponents(this.components);
     return {
-      version: 1,
+      version: 2,
       name: this.projectName.trim() || 'New circuit',
       relayDelayMultiplier: this.relayDelayMultiplier,
-      components: this.components,
+      components,
+      definitions,
       wires: this.wires,
     };
   }
@@ -748,6 +1034,7 @@ export class App implements OnInit, OnDestroy {
     if ((this.components.length || this.wires.length) && !window.confirm('Delete all components and connections?')) return;
     this.stopClockTimers();
     this.clearRelayTransitions();
+    this.internalItems.clear();
     this.components = [];
     this.wires = [];
     this.projectName = 'New circuit';
@@ -762,6 +1049,7 @@ export class App implements OnInit, OnDestroy {
     if (!window.confirm('Delete all components and connections?')) return;
     this.stopClockTimers();
     this.clearRelayTransitions();
+    this.internalItems.clear();
     this.components = [];
     this.wires = [];
     this.selected = null;
@@ -859,7 +1147,7 @@ export class App implements OnInit, OnDestroy {
     }
 
     const neighbors = new Map(components.map((item) => [item.id, new Set<string>()]));
-    const edges = this.wires.filter((wire) => !this.powerConnection(wire) &&
+    const edges = this.wires.filter((wire) => !this.hiddenConnection(wire) &&
       wire.from.id !== wire.to.id && neighbors.has(wire.from.id) && neighbors.has(wire.to.id));
     for (const wire of edges) {
       neighbors.get(wire.from.id)?.add(wire.to.id);
@@ -929,15 +1217,14 @@ export class App implements OnInit, OnDestroy {
       const locations = positions();
       const placed = components.map((item) => {
         const point = locations.get(item.id)!;
-        const width = item.type === 'relay_spdt' ? 176 : 136;
-        const componentHeight = item.type === 'relay_spdt' ? 142 : 94;
+        const { width, height: componentHeight } = this.componentSize(item);
         return { ...item, x: point.x - width / 2, y: point.y - componentHeight / 2 };
       });
       const placedById = new Map(placed.map((item) => [item.id, item]));
       const swapped = this.chooseCoilSwaps(placed);
       const endpoint = (wireEnd: WireEndpoint): { point: Point; direction: Point } => {
         const item = placedById.get(wireEnd.id)!;
-        const pins = item.type !== 'relay_spdt' ? this.simplePins :
+        const pins = item.type === 'custom' ? this.getPins(item) : item.type !== 'relay_spdt' ? this.simplePins :
           swapped.has(item.id) ? this.swappedRelayPins : this.relayPins;
         const pin = pins.find((entry) => entry.side === wireEnd.side);
         return { point: this.positionForPin(item, pin), direction: this.directionForPin(item, pin) };
@@ -1043,8 +1330,7 @@ export class App implements OnInit, OnDestroy {
     const rotations = new Map(components.map((item) => [item.id, item.rotation]));
     for (const item of this.components) {
       const point = layout.get(item.id)!;
-      const width = item.type === 'relay_spdt' ? 176 : 136;
-      const componentHeight = item.type === 'relay_spdt' ? 142 : 94;
+      const { width, height: componentHeight } = this.componentSize(item);
       item.x = Math.round(point.x - width / 2);
       item.y = Math.round(point.y - componentHeight / 2);
       item.rotation = rotations.get(item.id);
@@ -1126,7 +1412,7 @@ export class App implements OnInit, OnDestroy {
           this.showToast(`The ${file} example is not valid.`);
           return;
         }
-        this.showToast(`Exemplo ${file} carregado.`);
+        this.showProjectLoaded(`Exemplo ${file} carregado.`);
       })
       .catch(() => {
         this.showToast(`The ${file} example could not be loaded.`);
@@ -1156,6 +1442,60 @@ export class App implements OnInit, OnDestroy {
     wrap.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
   }
 
+  private refreshSimulationGraph(): void {
+    const items = [...this.components];
+    const wires = [...this.wires];
+    const bridges: CircuitEdge[] = [];
+    const scopes = new Map(this.components.map((item) => [item.id, '']));
+    const active = new Set<string>();
+    let prefix = '\u0000custom:';
+    while (this.components.some((item) => item.id.startsWith(prefix))) prefix += ':';
+
+    const expand = (parent: CircuitComponent, path: string[]): void => {
+      const definition = parent.custom;
+      if (parent.type !== 'custom' || !definition) return;
+      const scope = JSON.stringify(path);
+      const ids = new Map<string, string>();
+      for (const source of definition.components) {
+        const id = prefix + JSON.stringify([...path, source.id]);
+        ids.set(source.id, id);
+        active.add(id);
+        let item = this.internalItems.get(id);
+        if (!item) {
+          item = { ...structuredClone(source), id, energized: false };
+          this.internalItems.set(id, item);
+        }
+        items.push(item);
+        scopes.set(id, scope);
+      }
+      for (const wire of definition.wires) {
+        const from = ids.get(wire.from.id);
+        const to = ids.get(wire.to.id);
+        if (from && to) wires.push({ ...wire, from: { ...wire.from, id: from }, to: { ...wire.to, id: to } });
+      }
+      for (const port of definition.ports) {
+        const id = ids.get(port.endpoint.id);
+        if (id) bridges.push({ a: `${parent.id}:${port.id}`, b: `${id}:${port.endpoint.side}` });
+      }
+      for (const source of definition.components) {
+        const id = ids.get(source.id);
+        const child = id ? this.internalItems.get(id) : undefined;
+        if (child) expand(child, [...path, source.id]);
+      }
+    };
+    for (const item of this.components) expand(item, [item.id]);
+    for (const id of this.internalItems.keys()) {
+      if (!active.has(id)) {
+        this.stopClockTimer(id);
+        this.internalItems.delete(id);
+      }
+    }
+    this.simulationItems = items;
+    this.simulationWires = wires;
+    this.simulationBridges = bridges;
+    this.simulationScopes = scopes;
+  }
+
   private calculateSimulation(): void {
     this.wires.forEach((wire) => { wire.energized = false; });
     if (!this.running) {
@@ -1164,23 +1504,24 @@ export class App implements OnInit, OnDestroy {
       return;
     }
 
-    const battery = this.components.find((item) => item.type === 'battery');
-    if (!battery) {
-      const relays = this.components.filter((item) => item.type === 'relay' || item.type === 'relay_spdt');
+    this.refreshSimulationGraph();
+    const items = this.simulationItems;
+    const batteries = items.filter((item) => item.type === 'battery' &&
+      items.find((other) => other.type === 'battery' && this.simulationScopes.get(other.id) === this.simulationScopes.get(item.id)) === item);
+    if (!batteries.length) {
+      const relays = items.filter((item) => item.type === 'relay' || item.type === 'relay_spdt');
       const relayIds = new Set(relays.map((item) => item.id));
       for (const id of this.relayTransitions.keys()) {
         if (!relayIds.has(id)) this.cancelRelayTransition(id);
       }
-      for (const item of this.components) {
+      for (const item of items) {
         if (item.type !== 'relay' && item.type !== 'relay_spdt') item.energized = false;
         else if (!item.energized) this.cancelRelayTransition(item.id);
         else if (this.relayTransitions.get(item.id)?.target !== false) this.scheduleRelayTransition(item.id, false);
       }
       return;
     }
-    const positive = `${battery.id}:right`;
-    const negative = `${battery.id}:left`;
-    const conductingTypes = new Set<ComponentType>(['fuse']);
+    const conductingTypes = new Set<ComponentType>(['fuse', 'input', 'output']);
 
     const reachable = (start: string, finish: string, edges: CircuitEdge[]): boolean => {
       const adjacency = new Map<string, string[]>();
@@ -1204,18 +1545,23 @@ export class App implements OnInit, OnDestroy {
     };
 
     const isLoadEnergized = (a: string, b: string, edges: CircuitEdge[]): boolean => {
-      return (reachable(positive, a, edges) && reachable(negative, b, edges)) ||
-        (reachable(positive, b, edges) && reachable(negative, a, edges));
+      return batteries.some((battery) => {
+        const positive = `${battery.id}:right`;
+        const negative = `${battery.id}:left`;
+        return (reachable(positive, a, edges) && reachable(negative, b, edges)) ||
+          (reachable(positive, b, edges) && reachable(negative, a, edges));
+      });
     };
 
     const buildEdges = (): CircuitEdge[] => {
-      const edges: CircuitEdge[] = this.wires.map((wire) => ({
+      const edges: CircuitEdge[] = this.simulationWires.map((wire) => ({
         a: `${wire.from.id}:${wire.from.side}`,
         b: `${wire.to.id}:${wire.to.side}`,
         wire,
       }));
-      this.components.forEach((item) => {
-        if (item.type === 'battery') return;
+      edges.push(...this.simulationBridges);
+      items.forEach((item) => {
+        if (item.type === 'battery' || item.type === 'custom') return;
         if (item.type === 'relay_spdt') {
           edges.push({ a: `${item.id}:COM`, b: `${item.id}:${item.energized ? 'NO' : 'NC'}` });
           return;
@@ -1223,7 +1569,8 @@ export class App implements OnInit, OnDestroy {
         if (item.type === 'relay' || item.type === 'lamp') return;
         const closed = item.type === 'switch' || item.type === 'push_button_no' || item.type === 'clock' ? item.on
           : item.type === 'push_button_nc' ? !item.on
-          : item.type === 'contact' ? this.components.some((relay) =>
+          : item.type === 'contact' ? items.some((relay) =>
+            this.simulationScopes.get(relay.id) === this.simulationScopes.get(item.id) &&
             (relay.type === 'relay' || relay.type === 'relay_spdt') && relay.energized)
           : conductingTypes.has(item.type);
         if (closed) {
@@ -1237,7 +1584,7 @@ export class App implements OnInit, OnDestroy {
     };
 
     const edges = buildEdges();
-    const relays = this.components.filter((item) => item.type === 'relay' || item.type === 'relay_spdt');
+    const relays = items.filter((item) => item.type === 'relay' || item.type === 'relay_spdt');
     const relayIds = new Set(relays.map((item) => item.id));
     for (const id of this.relayTransitions.keys()) {
       if (!relayIds.has(id)) this.cancelRelayTransition(id);
@@ -1252,11 +1599,11 @@ export class App implements OnInit, OnDestroy {
     edges.forEach((edge) => {
       if (edge.wire) {
         edge.wire.energized = [edge.a, edge.b].some((node) =>
-          reachable(positive, node, edges) || reachable(negative, node, edges),
+          batteries.some((battery) => reachable(`${battery.id}:right`, node, edges) || reachable(`${battery.id}:left`, node, edges)),
         );
       }
     });
-    this.components
+    items
       .filter((item) => item.type === 'lamp')
       .forEach((item) => {
         item.energized = isLoadEnergized(`${item.id}:left`, `${item.id}:right`, edges);
@@ -1276,7 +1623,7 @@ export class App implements OnInit, OnDestroy {
         for (const [pendingId, pending] of this.relayTransitions) {
           if (pending.deadline > deadline) continue;
           this.cancelRelayTransition(pendingId);
-          const item = this.components.find((component) => component.id === pendingId);
+          const item = this.simulationItems.find((component) => component.id === pendingId);
           if (item) {
             item.energized = pending.target;
             this.playRelaySound(pending.target);
@@ -1326,9 +1673,9 @@ export class App implements OnInit, OnDestroy {
     const relays = items.filter((item) => item.type === 'relay_spdt');
     const isCoil = (endpoint: WireEndpoint): boolean =>
       components.get(endpoint.id)?.type === 'relay_spdt' && (endpoint.side === 'A1' || endpoint.side === 'A2');
-    const wires = this.wires.filter((wire) => !this.powerConnection(wire) && (isCoil(wire.from) || isCoil(wire.to)));
+    const wires = this.wires.filter((wire) => !this.hiddenConnection(wire) && (isCoil(wire.from) || isCoil(wire.to)));
     const pinFor = (item: CircuitComponent, side: TerminalSide): TerminalPin | undefined => {
-      const pins = item.type !== 'relay_spdt'
+      const pins = item.type === 'custom' ? this.getPins(item) : item.type !== 'relay_spdt'
         ? this.simplePins
         : swapped.has(item.id) ? this.swappedRelayPins : this.relayPins;
       return pins.find((pin) => pin.side === side);
@@ -1380,7 +1727,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   private positionForPin(item: CircuitComponent, pin: TerminalPin | undefined): Point {
-    const size = item.type === 'relay_spdt' ? { width: 176, height: 142 } : { width: 136, height: 94 };
+    const size = this.componentSize(item);
     const localX = size.width / 2 + ((pin?.x ?? 0) - size.width / 2) * COMPONENT_SCALE;
     const localY = size.height / 2 + ((pin?.y ?? 0) - size.height / 2) * COMPONENT_SCALE;
     const rotation = ((item.rotation ?? 0) % 360 + 360) % 360;
@@ -1671,9 +2018,19 @@ export class App implements OnInit, OnDestroy {
     return [start, ...points.reverse(), end];
   }
 
+  componentSize(item: CircuitComponent): { width: number; height: number } {
+    if (item.type === 'custom' && item.custom) {
+      const count = Math.max(
+        item.custom.ports.filter((port) => port.direction === 'input').length,
+        item.custom.ports.filter((port) => port.direction === 'output').length,
+      );
+      return { width: 176, height: Math.max(94, 58 + count * 30) };
+    }
+    return item.type === 'relay_spdt' ? { width: 176, height: 142 } : { width: 136, height: 94 };
+  }
+
   private componentBounds(item: CircuitComponent): { left: number; right: number; top: number; bottom: number } {
-    const width = item.type === 'relay_spdt' ? 176 : 136;
-    const height = item.type === 'relay_spdt' ? 142 : 94;
+    const { width, height } = this.componentSize(item);
     const rotated = item.rotation !== undefined && item.rotation % 180 !== 0;
     const visualWidth = (rotated ? height : width) * COMPONENT_SCALE;
     const visualHeight = (rotated ? width : height) * COMPONENT_SCALE;
@@ -1743,6 +2100,14 @@ export class App implements OnInit, OnDestroy {
     this.toastTimer = setTimeout(() => { this.toastMessage = ''; }, 2300);
   }
 
+  private showProjectLoaded(message: string): void {
+    this.showToast(this.customLibraryReadFailed
+      ? `${message} The component library could not be read; newly loaded components will not be saved.`
+      : this.customLibraryDirty
+        ? `${message} Imported components could not be saved to the browser.`
+        : message);
+  }
+
   private loadProject(): boolean {
     try {
       const raw = localStorage.getItem('rele-lab-project');
@@ -1755,10 +2120,239 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
+  private loadCustomLibrary(): void {
+    try {
+      const raw = localStorage.getItem('rele-lab-components');
+      if (!raw) return;
+      const value: unknown = JSON.parse(raw);
+      if (Array.isArray(value) && value.every((entry: unknown) => this.isCustomDefinition(entry))) {
+        this.customLibrary = value;
+        return;
+      }
+      if (!this.isRecord(value) || value['version'] !== 2 || !Array.isArray(value['roots'])) {
+        this.customLibraryReadFailed = true;
+        this.showToast('The saved component library is invalid.');
+        return;
+      }
+      const definitions = this.readStoredDefinitions(value['definitions']);
+      if (!definitions || value['roots'].some((id: unknown) => typeof id !== 'string' || !definitions.has(id))) {
+        this.customLibraryReadFailed = true;
+        this.showToast('The saved component library is invalid.');
+        return;
+      }
+      this.customLibrary = value['roots'].map((id: string) => definitions.get(id)!);
+    } catch {
+      this.customLibraryReadFailed = true;
+      this.showToast('The saved component library could not be read.');
+    }
+  }
+
+  private saveCustomLibrary(library: CustomDefinition[]): void {
+    const { components, definitions } = this.storeComponents(library.map((definition, index) => ({
+      id: `library-${index}`, type: 'custom', x: 0, y: 0, label: definition.name,
+      on: false, energized: false, custom: definition,
+    })));
+    localStorage.setItem('rele-lab-components', JSON.stringify({
+      version: 2, roots: components.map((item) => item.customId), definitions,
+    }));
+  }
+
+  private equalData(a: unknown, b: unknown): boolean {
+    if (a === b) return true;
+    if (Array.isArray(a) || Array.isArray(b)) {
+      return Array.isArray(a) && Array.isArray(b) && a.length === b.length &&
+        a.every((value: unknown, index: number) => this.equalData(value, b[index]));
+    }
+    if (!this.isRecord(a) || !this.isRecord(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every((key) => Object.hasOwn(b, key) && this.equalData(a[key], b[key]));
+  }
+
+  private sameCustomDefinition(a: CustomDefinition, b: CustomDefinition): boolean {
+    return a.name === b.name && this.equalData(a.components, b.components) &&
+      this.equalData(a.wires, b.wires) && this.equalData(a.ports, b.ports);
+  }
+
+  private storeComponents(components: CircuitComponent[]): {
+    components: StoredComponent[];
+    definitions: StoredDefinition[];
+  } {
+    const definitions: StoredDefinition[] = [];
+    const originals: { definition: CustomDefinition; id: string }[] = [];
+    const ids = new Set<string>();
+    const storeDefinition = (definition: CustomDefinition): string => {
+      const existing = originals.find((entry) => entry.definition.id === definition.id &&
+        this.sameCustomDefinition(entry.definition, definition));
+      if (existing) return existing.id;
+      let id = definition.id;
+      let suffix = 2;
+      while (ids.has(id)) id = `${definition.id}~${suffix++}`;
+      ids.add(id);
+      originals.push({ definition, id });
+      definitions.push({ ...definition, id, components: storeList(definition.components) });
+      return id;
+    };
+    const storeList = (items: CircuitComponent[]): StoredComponent[] => items.map((item) => {
+      const { custom, ...stored } = item;
+      if (item.type !== 'custom') return stored;
+      if (!custom) throw new Error('Custom component has no definition.');
+      return { ...stored, customId: storeDefinition(custom) };
+    });
+    return { components: storeList(components), definitions };
+  }
+
+  private readStoredDefinitions(value: unknown): Map<string, CustomDefinition> | null {
+    if (!Array.isArray(value)) return null;
+    const raw = new Map<string, Record<string, unknown>>();
+    for (const entry of value) {
+      if (!this.isRecord(entry) || typeof entry['id'] !== 'string' || !entry['id'] || raw.has(entry['id'])) return null;
+      raw.set(entry['id'], entry);
+    }
+    const resolved = new Map<string, CustomDefinition>();
+    const active = new Set<string>();
+    const resolve = (id: string, depth: number): CustomDefinition | null => {
+      if (depth > 20 || active.has(id)) return null;
+      const cached = resolved.get(id);
+      if (cached) return cached;
+      const definition = raw.get(id);
+      if (!definition || !Array.isArray(definition['components'])) return null;
+      active.add(id);
+      const components: unknown[] = [];
+      for (const item of definition['components']) {
+        if (!this.isRecord(item)) return null;
+        if (item['type'] === 'custom') {
+          if (typeof item['customId'] !== 'string' || 'custom' in item) return null;
+          const nested = resolve(item['customId'], depth + 1);
+          if (!nested) return null;
+          const { customId, ...rest } = item;
+          components.push({ ...rest, custom: nested });
+        } else {
+          if ('customId' in item || 'custom' in item) return null;
+          components.push(item);
+        }
+      }
+      active.delete(id);
+      const expanded = { ...definition, components };
+      if (!this.isCustomDefinition(expanded)) return null;
+      resolved.set(id, expanded);
+      return expanded;
+    };
+    for (const id of raw.keys()) {
+      if (!resolve(id, 0)) return null;
+    }
+    return resolved;
+  }
+
+  private readGroupedComponent(value: unknown): CustomDefinition | null {
+    if (this.isCustomDefinition(value)) return value;
+    if (!this.isRecord(value) || value['version'] !== 2 || value['kind'] !== 'grouped-circuit' ||
+        typeof value['root'] !== 'string') return null;
+    const definitions = this.readStoredDefinitions(value['definitions']);
+    return definitions?.get(value['root']) ?? null;
+  }
+
+  private registerProjectComponents(components: CircuitComponent[]): void {
+    const library = [...this.customLibrary];
+    const byId = new Map(library.map((definition) => [definition.id, definition]));
+    const visited = new Set<CustomDefinition>();
+    const register = (definition: CustomDefinition): void => {
+      if (visited.has(definition)) return;
+      visited.add(definition);
+      const existing = byId.get(definition.id);
+      if (!existing || (!this.sameCustomDefinition(existing, definition) &&
+          !library.some((entry) => this.sameCustomDefinition(entry, definition)))) {
+        const copy = structuredClone(definition);
+        if (existing) {
+          do {
+            copy.id = crypto.randomUUID();
+          } while (byId.has(copy.id));
+        }
+        library.push(copy);
+        byId.set(copy.id, copy);
+        this.customLibraryDirty = true;
+      }
+      for (const component of definition.components) {
+        if (component.type === 'custom' && component.custom) register(component.custom);
+      }
+    };
+    for (const component of components) {
+      if (component.type === 'custom' && component.custom) register(component.custom);
+    }
+    this.customLibrary = library;
+    if (!this.customLibraryDirty || this.customLibraryReadFailed) return;
+    try {
+      this.saveCustomLibrary(library);
+      this.customLibraryDirty = false;
+    } catch {
+      this.customLibraryDirty = true;
+    }
+  }
+
+  private isCustomDefinition(value: unknown, depth = 0): value is CustomDefinition {
+    if (depth > 20 || !this.isRecord(value) || typeof value['id'] !== 'string' ||
+        typeof value['name'] !== 'string' || !value['name'].trim() ||
+        !Array.isArray(value['components']) || !Array.isArray(value['wires']) || !Array.isArray(value['ports']) ||
+        !value['components'].length || !value['ports'].length) return false;
+    const components = new Map<string, Record<string, unknown>>();
+    for (const entry of value['components'] as unknown[]) {
+      if (!this.isRecord(entry) || typeof entry['id'] !== 'string' || !entry['id'] ||
+          components.has(entry['id']) || !this.isComponentType(entry['type']) ||
+          typeof entry['x'] !== 'number' || typeof entry['y'] !== 'number' ||
+          typeof entry['label'] !== 'string' ||
+          (entry['type'] === 'custom' && !this.isCustomDefinition(entry['custom'], depth + 1))) return false;
+      components.set(entry['id'], entry);
+    }
+    const validEndpoint = (endpoint: unknown): boolean => {
+      if (!this.isRecord(endpoint) || typeof endpoint['id'] !== 'string' || typeof endpoint['side'] !== 'string') return false;
+      const component = components.get(endpoint['id']);
+      if (!component) return false;
+      if (component['type'] === 'custom') {
+        const definition = component['custom'];
+        return this.isRecord(definition) && Array.isArray(definition['ports']) &&
+          definition['ports'].some((port: unknown) => this.isRecord(port) && port['id'] === endpoint['side']);
+      }
+      return component['type'] === 'relay_spdt'
+        ? this.relayPins.some((pin) => pin.side === endpoint['side'])
+        : this.simplePins.some((pin) => pin.side === endpoint['side']);
+    };
+    const ports = new Set<string>();
+    for (const port of value['ports'] as unknown[]) {
+      if (!this.isRecord(port) || typeof port['id'] !== 'string' || !port['id'] || ports.has(port['id']) ||
+          typeof port['name'] !== 'string' || !port['name'].trim() ||
+          (port['direction'] !== 'input' && port['direction'] !== 'output') || !validEndpoint(port['endpoint'])) return false;
+      ports.add(port['id']);
+    }
+    return (value['wires'] as unknown[]).every((wire) => this.isRecord(wire) &&
+      typeof wire['id'] === 'string' && validEndpoint(wire['from']) && validEndpoint(wire['to']));
+  }
+
   private applyProject(value: unknown): boolean {
-    if (!this.isRecord(value) || value['version'] !== 1 ||
+    if (!this.isRecord(value) || (value['version'] !== 1 && value['version'] !== 2) ||
         !Array.isArray(value['components']) || !Array.isArray(value['wires'])) return false;
-    const loadedComponents = value['components'].filter((item): item is CircuitComponent =>
+    let projectComponents: unknown[] = value['components'];
+    if (value['version'] === 2) {
+      const definitions = this.readStoredDefinitions(value['definitions']);
+      if (!definitions) return false;
+      const expanded: unknown[] = [];
+      for (const item of projectComponents) {
+        if (!this.isRecord(item)) return false;
+        if (item['type'] === 'custom') {
+          if (typeof item['customId'] !== 'string' || 'custom' in item) return false;
+          const definition = definitions.get(item['customId']);
+          if (!definition) return false;
+          const { customId, ...rest } = item;
+          expanded.push({ ...rest, custom: definition });
+        } else {
+          if ('customId' in item || 'custom' in item) return false;
+          expanded.push(item);
+        }
+      }
+      projectComponents = expanded;
+    }
+    if (projectComponents.some((item: unknown) => this.isRecord(item) && item['type'] === 'custom' &&
+        !this.isCustomDefinition(item['custom']))) return false;
+    const loadedComponents = projectComponents.filter((item): item is CircuitComponent =>
       this.isRecord(item) && this.isComponentType(item['type']) &&
       typeof item['id'] === 'string' && typeof item['x'] === 'number' &&
       typeof item['y'] === 'number' && typeof item['label'] === 'string',
@@ -1772,13 +2366,18 @@ export class App implements OnInit, OnDestroy {
         : item.type === 'clock' ? 1000 : undefined,
       pinLabels: this.readPinLabels(item['pinLabels']),
     }));
-    const ids = new Set(loadedComponents.map((item) => item.id));
+    const componentsById = new Map(loadedComponents.map((item) => [item.id, item]));
+    const validEndpoint = (endpoint: Record<string, unknown>): boolean => {
+      if (typeof endpoint['id'] !== 'string' || typeof endpoint['side'] !== 'string') return false;
+      const item = componentsById.get(endpoint['id']);
+      return !!item && (item.type === 'custom'
+        ? item.custom?.ports.some((port) => port.id === endpoint['side']) === true
+        : this.isTerminalSide(endpoint['side']));
+    };
     const loadedWires = value['wires'].filter((wire): wire is CircuitWire =>
       this.isRecord(wire) && typeof wire['id'] === 'string' &&
       this.isRecord(wire['from']) && this.isRecord(wire['to']) &&
-      typeof wire['from']['id'] === 'string' && ids.has(wire['from']['id']) &&
-      typeof wire['to']['id'] === 'string' && ids.has(wire['to']['id']) &&
-      this.isTerminalSide(wire['from']['side']) && this.isTerminalSide(wire['to']['side']),
+      validEndpoint(wire['from']) && validEndpoint(wire['to']),
     ).map((wire) => ({
       id: wire.id,
       from: wire.from,
@@ -1788,6 +2387,7 @@ export class App implements OnInit, OnDestroy {
 
     this.stopClockTimers();
     this.clearRelayTransitions();
+    this.internalItems.clear();
     this.running = false;
     this.components = loadedComponents;
     this.wires = loadedWires;
@@ -1797,10 +2397,12 @@ export class App implements OnInit, OnDestroy {
     if (this.isRelayDelayMultiplier(value['relayDelayMultiplier'])) {
       this.relayDelayMultiplier = value['relayDelayMultiplier'];
     }
+    this.registerProjectComponents(loadedComponents);
     const idsFromProject = [...this.components.map((item) => item.id), ...this.wires.map((wire) => wire.id)]
       .map((id) => Number(id.split('-').pop()))
       .filter(Number.isFinite);
     if (idsFromProject.length) this.idCounter = Math.max(this.idCounter, ...idsFromProject.map((id) => id + 1));
+    this.changeDetector.markForCheck();
     return true;
   }
 
@@ -1822,7 +2424,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   private isComponentType(value: unknown): value is ComponentType {
-    return this.componentOrder.some((type) => type === value);
+    return typeof value === 'string' && Object.hasOwn(this.definitions, value);
   }
 
   private isPushButton(type: ComponentType): boolean {
@@ -1834,7 +2436,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   private startClockTimers(): void {
-    this.components.filter((item) => item.type === 'clock').forEach((item) => this.startClockTimer(item));
+    this.simulationItems.filter((item) => item.type === 'clock').forEach((item) => this.startClockTimer(item));
   }
 
   private startClockTimer(item: CircuitComponent): void {
@@ -1842,7 +2444,7 @@ export class App implements OnInit, OnDestroy {
     const intervalMs = item.intervalMs ?? 1000;
     let nextToggleAt = performance.now() + intervalMs;
     const scheduleToggle = (): void => {
-      if (!this.running || !this.components.includes(item)) {
+      if (!this.running || !this.simulationItems.includes(item)) {
         this.stopClockTimer(item.id);
         return;
       }
@@ -1868,7 +2470,7 @@ export class App implements OnInit, OnDestroy {
 
   private stopClockTimers(): void {
     for (const id of this.clockTimers.keys()) this.stopClockTimer(id);
-    this.components.filter((item) => item.type === 'clock').forEach((item) => { item.on = false; });
+    this.simulationItems.filter((item) => item.type === 'clock').forEach((item) => { item.on = false; });
   }
 
   private isTerminalSide(value: unknown): value is TerminalSide {
