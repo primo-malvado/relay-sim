@@ -1,0 +1,132 @@
+{
+  "version": 2,
+  "kind": "grouped-circuit",
+  "root": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1",
+  "definitions": [
+    {
+      "id": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1",
+      "name": "1 bit ram",
+      "components": [
+        {
+          "id": "c-833",
+          "type": "relay_spdt",
+          "x": 662,
+          "y": 412,
+          "label": "Q",
+          "on": false,
+          "energized": false,
+          "rotation": 270
+        },
+        {
+          "id": "c-865",
+          "type": "input",
+          "x": 504,
+          "y": 358,
+          "label": "reset",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-876",
+          "type": "output",
+          "x": 692,
+          "y": 604,
+          "label": "data",
+          "on": false,
+          "energized": false,
+          "rotation": 90
+        },
+        {
+          "id": "c-880",
+          "type": "input",
+          "x": 673,
+          "y": 320,
+          "label": "v-",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        }
+      ],
+      "wires": [
+        {
+          "id": "w-848",
+          "from": {
+            "id": "c-833",
+            "side": "NO"
+          },
+          "to": {
+            "id": "c-833",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-868",
+          "from": {
+            "id": "c-865",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-833",
+            "side": "COM"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-883",
+          "from": {
+            "id": "c-880",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-833",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-885",
+          "from": {
+            "id": "c-833",
+            "side": "A2"
+          },
+          "to": {
+            "id": "c-876",
+            "side": "left"
+          },
+          "energized": false
+        }
+      ],
+      "ports": [
+        {
+          "id": "port-0",
+          "name": "reset",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-865",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-1",
+          "name": "data",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-876",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-2",
+          "name": "v-",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-880",
+            "side": "right"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -77,6 +77,14 @@
             <span>{{ definitions[type].short }}</span>
           </button>
         }
+        <button class="component-option" aria-label="Add Input array" [disabled]="running" (click)="openArrayEditor('input')">
+          <span class="component-icon" [innerHTML]="symbols.input"></span>
+          <span>Input array</span>
+        </button>
+        <button class="component-option" aria-label="Add Output array" [disabled]="running" (click)="openArrayEditor('output')">
+          <span class="component-icon" [innerHTML]="symbols.output"></span>
+          <span>Output array</span>
+        </button>
       </div>
       <div class="section-label">Custom components</div>
       <div class="tool-list">
@@ -181,7 +189,7 @@
           <svg #wireLayer class="wires" viewBox="0 0 1400 850" aria-label="Circuit connections">
             @for (wire of wires; track wire.id) {
               @if (!hiddenConnection(wire)) {
-                <path class="wire-path" [class.energized]="wire.energized" [class.selected]="isSelected('wire', wire.id)"
+                <path class="wire-path" [class.group-wire]="isGroupTerminal(wire.from)" [class.energized]="wire.energized" [class.selected]="isSelected('wire', wire.id)"
                   [class.blocked]="wireBlocked(wire)" [attr.d]="wirePath(wire)" (click)="selectWire($event, wire)">
                   @if (wireBlocked(wire)) {
                     <title>Could not route around the components. Move them apart to improve the connection.</title>
@@ -221,7 +229,7 @@
                 }
               </div>
               @for (pin of getPins(item); track pin.side) {
-                <button class="terminal absolute-terminal" [class.pending]="connectingFrom?.id === item.id && connectingFrom?.side === pin.side"
+                <button class="terminal absolute-terminal" [class.group-terminal]="isGroupTerminal({ id: item.id, side: pin.side })" [class.pending]="connectingFrom?.id === item.id && connectingFrom?.side === pin.side"
                   [class.relay-terminal]="item.type === 'relay_spdt'" [style.left.px]="pin.x" [style.top.px]="pin.y"
                   [attr.data-side]="pin.side" [attr.aria-label]="'Terminal ' + pinName(item, pin.side) + ' of ' + item.label"
                   (pointerdown)="startTerminalDrag($event, item, pin.side)"
@@ -338,6 +346,15 @@
             <div class="property-section">
               <h3>Connections</h3>
               <p class="marker-help">{{ item.type === 'input' ? 'Left: external signal. Right: circuit.' : 'Left: circuit. Right: external signal.' }}</p>
+              <label class="field-label" [attr.for]="'group-name-' + item.id">Terminal group (optional)</label>
+              <input class="text-input" [id]="'group-name-' + item.id" maxlength="32" [disabled]="running"
+                [value]="item.groupName ?? ''" (input)="updateGroupName($event, item)">
+              @if (item.groupName?.trim()) {
+                <label class="field-label" [attr.for]="'group-index-' + item.id">Group index</label>
+                <input class="text-input" type="number" min="0" step="1" [id]="'group-index-' + item.id" [disabled]="running"
+                  [value]="item.groupIndex ?? ''" (input)="updateGroupIndex($event, item)">
+              }
+              <p class="marker-help">Markers with the same group name and direction become one terminal. Connect groups with matching indexes.</p>
             </div>
           }
           @if (item.type === 'custom') {
@@ -379,11 +396,43 @@
 @if (toastMessage) {
   <div class="toast show" role="status">{{ toastMessage }}</div>
 }
+@if (arrayEditor; as direction) {
+  <div class="modal-backdrop">
+    <section class="custom-editor" role="dialog" aria-modal="true" aria-labelledby="array-editor-title">
+      <h2 id="array-editor-title">{{ direction === 'input' ? 'Input array' : 'Output array' }}</h2>
+      <p>Enter the indexes for the individual terminals. They must match the indexes of the group you connect to.</p>
+      <label class="field-label" for="array-indexes">Indexes (2–32, comma-separated)</label>
+      <input id="array-indexes" class="text-input" [value]="arrayIndexes" (input)="updateArrayIndexes($event)">
+      <div class="custom-editor-actions array-editor-actions">
+        <button type="button" class="state-button" (click)="arrayEditor = null">Cancel</button>
+        <button type="button" class="state-button" (click)="addArrayComponent()">Add array</button>
+      </div>
+    </section>
+  </div>
+}
+@if (pendingGroupConnection; as pending) {
+  <div class="modal-backdrop">
+    <section class="custom-editor" role="dialog" aria-modal="true" aria-labelledby="group-member-title">
+      <h2 id="group-member-title">Choose a terminal in {{ pending.name }}</h2>
+      <p>Select the group member to connect to the individual terminal.</p>
+      <div class="custom-editor-list">
+        @for (member of pending.members; track member.side) {
+          <div class="custom-editor-item">
+            <button type="button" class="state-button" (click)="chooseGroupMember(member.side)">{{ member.label }}</button>
+          </div>
+        }
+      </div>
+      <div class="custom-editor-actions">
+        <button type="button" class="state-button" (click)="cancelGroupConnection()">Cancel</button>
+      </div>
+    </section>
+  </div>
+}
 @if (customEditorOpen) {
   <div class="modal-backdrop">
     <section class="custom-editor" role="dialog" aria-modal="true" aria-labelledby="custom-editor-title">
       <h2 id="custom-editor-title">Create custom component</h2>
-      <p>Choose the components to include. Selected Input and Output markers become the box terminals. Connections between selected components are kept.</p>
+      <p>Choose the components to include. Selected Input and Output markers and arrays become the box terminals. Connections between selected components are kept.</p>
       <label class="field-label" for="custom-name">Component name</label>
       <input id="custom-name" class="text-input" maxlength="64" [value]="customName"
         (input)="updateCustomName($event)">
@@ -396,6 +445,9 @@
           <div class="custom-editor-item">
             <label><input type="checkbox" [checked]="customSelection.has(item.id)"
               (change)="setCustomSelection(item.id, $event)"> {{ item.label }} · {{ definitions[item.type].name }} ({{ item.id }})</label>
+            @if (customSelection.has(item.id) && arrayGroupDescription(item); as description) {
+              <div class="marker-help">{{ description }}</div>
+            }
             @if (customSelection.has(item.id) && (item.type === 'input' || item.type === 'output') && !isMarkerConnectedToSelection(item)) {
               <div class="custom-marker-warning">Circuit side is not connected to a selected component.</div>
             }

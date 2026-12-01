@@ -83,6 +83,15 @@ interface CustomPort {
   name: string;
   direction: 'input' | 'output';
   endpoint: WireEndpoint;
+  groupName?: string;
+  groupIndex?: number;
+}
+
+interface CustomPin {
+  side: string;
+  name: string;
+  direction: 'input' | 'output';
+  ports: CustomPort[];
 }
 
 interface CustomDefinition {
@@ -91,6 +100,7 @@ interface CustomDefinition {
   components: CircuitComponent[];
   wires: CircuitWire[];
   ports: CustomPort[];
+  arrayDirection?: 'input' | 'output';
 }
 
 interface CircuitComponent {
@@ -104,6 +114,8 @@ interface CircuitComponent {
   pinLabels?: Partial<Record<TerminalSide, string>>;
   rotation?: number;
   intervalMs?: number;
+  groupName?: string;
+  groupIndex?: number;
   custom?: CustomDefinition;
 }
 
@@ -120,6 +132,14 @@ interface CircuitWire {
   from: WireEndpoint;
   to: WireEndpoint;
   energized: boolean;
+}
+
+interface PendingGroupConnection {
+  from: WireEndpoint;
+  to: WireEndpoint;
+  group: WireEndpoint;
+  name: string;
+  members: { side: string; label: string }[];
 }
 
 interface PowerConnection {
@@ -262,6 +282,9 @@ export class App implements OnInit, OnDestroy {
   selected: Selection = null;
   tool: ToolMode = 'select';
   connectingFrom: WireEndpoint | null = null;
+  pendingGroupConnection: PendingGroupConnection | null = null;
+  arrayEditor: 'input' | 'output' | null = null;
+  arrayIndexes = '0, 1, 2, 3';
   running = false;
   relayDelayMultiplier: RelayDelayMultiplier = 1;
   fileMenuOpen = false;
@@ -389,6 +412,14 @@ export class App implements OnInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
+    if (this.arrayEditor) {
+      if (event.key === 'Escape') this.arrayEditor = null;
+      return;
+    }
+    if (this.pendingGroupConnection) {
+      if (event.key === 'Escape') this.cancelGroupConnection();
+      return;
+    }
     if (this.customEditorOpen) {
       if (event.key === 'Escape') this.customEditorOpen = false;
       return;
@@ -430,11 +461,114 @@ export class App implements OnInit, OnDestroy {
     return item.pinLabels?.[pin.side] ?? pin.label ?? '';
   }
 
+  updateGroupName(event: Event, item: CircuitComponent): void {
+    const name = (event.target as HTMLInputElement).value;
+    item.groupName = name;
+    if (name.trim() && item.groupIndex === undefined) {
+      const suffix = item.label.match(/(\d+)$/);
+      if (suffix) item.groupIndex = Number(suffix[1]);
+    }
+  }
+
+  updateGroupIndex(event: Event, item: CircuitComponent): void {
+    const value = (event.target as HTMLInputElement).value;
+    item.groupIndex = value === '' ? undefined : Number(value);
+  }
+
+  private groupSide(direction: 'input' | 'output', name: string): string {
+    return `group:${direction}:${name}`;
+  }
+
+  private portGroup(definition: CustomDefinition, port: CustomPort): { name: string; index: number | undefined } | undefined {
+    if (port.groupName !== undefined) return { name: port.groupName.trim(), index: port.groupIndex };
+    const marker = definition.components.find((item) => item.id === port.endpoint.id);
+    if ((marker?.type === 'input' || marker?.type === 'output') && marker.groupName?.trim()) {
+      return { name: marker.groupName.trim(), index: marker.groupIndex };
+    }
+    return undefined;
+  }
+
+  private customPins(definition: CustomDefinition): CustomPin[] {
+    const pins: CustomPin[] = [];
+    for (const port of definition.ports) {
+      const name = this.portGroup(definition, port)?.name;
+      if (!name) {
+        pins.push({ side: port.id, name: port.name, direction: port.direction, ports: [port] });
+        continue;
+      }
+      const side = this.groupSide(port.direction, name);
+      let group = pins.find((pin) => pin.side === side);
+      if (!group) {
+        group = { side, name, direction: port.direction, ports: [] };
+        pins.push(group);
+      }
+      group.ports.push(port);
+    }
+    for (const pin of pins) {
+      if (pin.ports.length > 1) {
+        pin.ports.sort((a, b) =>
+          this.portGroup(definition, a)!.index! - this.portGroup(definition, b)!.index!);
+      }
+    }
+    return pins;
+  }
+
+  private groupIndexes(definition: CustomDefinition | undefined, side: string): number[] | null {
+    if (!definition) return null;
+    const pin = this.customPins(definition).find((entry) => entry.side === side);
+    if (!pin || pin.ports.length < 2) return null;
+    return pin.ports.map((port) => this.portGroup(definition, port)!.index!);
+  }
+
+  private arrayMembers(definition: CustomDefinition | undefined): { direction: 'input' | 'output'; index: number; side: string }[] | null {
+    if (!definition) return null;
+    const legacy = definition.id.match(/^relay-array:(input|output):[\d,]+(?:~\d+)?$/);
+    const direction = definition.arrayDirection ?? (legacy?.[1] === 'input' ? 'input' : legacy?.[1] === 'output' ? 'output' : undefined);
+    if (!direction) return null;
+    const pins = this.customPins(definition);
+    const groups = pins.filter((pin) => pin.direction !== direction && pin.ports.length > 1);
+    const scalars = pins.filter((pin) => pin.direction === direction && pin.ports.length === 1);
+    if (groups.length !== 1 || scalars.length !== groups[0].ports.length || pins.length !== scalars.length + 1) return null;
+    const indexes = groups[0].ports.map((port) => this.portGroup(definition, port)?.index);
+    if (indexes.some((index) => index === undefined)) return null;
+    const members: { direction: 'input' | 'output'; index: number; side: string }[] = [];
+    for (const index of indexes) {
+      const scalar = scalars.find((pin) => pin.name === String(index));
+      if (index === undefined || !scalar) return null;
+      members.push({ direction, index, side: scalar.side });
+    }
+    return members;
+  }
+
+  private groupForMember(definition: CustomDefinition | undefined, side: string): CustomPin | undefined {
+    return definition && this.customPins(definition).find((pin) =>
+      pin.ports.length > 1 && pin.ports.some((port) => port.id === side));
+  }
+
+  private isComponentTerminal(item: CircuitComponent, side: string): boolean {
+    if (item.type === 'custom' && item.custom) {
+      return item.custom.ports.some((port) => port.id === side) ||
+        this.customPins(item.custom).some((pin) => pin.side === side);
+    }
+    return this.getPins(item).some((pin) => pin.side === side);
+  }
+
+  private physicalPin(item: CircuitComponent, side: string): TerminalPin | undefined {
+    const group = this.groupForMember(item.custom, side);
+    return this.getPins(item).find((pin) => pin.side === (group?.side ?? side));
+  }
+
+  isGroupTerminal(endpoint: WireEndpoint): boolean {
+    return this.groupIndexes(this.getComponent(endpoint.id)?.custom, endpoint.side) !== null;
+  }
+
   getPins(item: CircuitComponent): TerminalPin[] {
     if (item.type === 'custom' && item.custom) {
-      return item.custom.ports.map((port) => {
-        const index = item.custom!.ports.filter((entry) => entry.direction === port.direction).indexOf(port);
-        return { side: port.id, name: port.name, label: port.name, x: port.direction === 'input' ? 0 : 176, y: 38 + index * 30 };
+      const pins = this.customPins(item.custom);
+      return pins.map((pin) => {
+        const index = pins.filter((entry) => entry.direction === pin.direction).indexOf(pin);
+        const name = pin.ports.length > 1 ? `${pin.name} [${pin.ports.length}]` : pin.name;
+        return { side: pin.side, name, label: name, x: pin.direction === 'input' ? 0 : 176, y: 38 + index * 30 };
       });
     }
     if (item.type !== 'relay_spdt') return this.simplePins;
@@ -442,7 +576,15 @@ export class App implements OnInit, OnDestroy {
   }
 
   pinName(item: CircuitComponent | undefined, side: TerminalSide): string {
-    if (item?.type === 'custom') return item.custom?.ports.find((port) => port.id === side)?.name ?? side;
+    if (item?.type === 'custom' && item.custom) {
+      const group = this.groupForMember(item.custom, side);
+      if (group) {
+        const port = group.ports.find((entry) => entry.id === side)!;
+        const index = this.portGroup(item.custom, port)?.index;
+        return `${group.name}[${index}] (${port.name})`;
+      }
+      return this.getPins(item).find((pin) => pin.side === side)?.name ?? side;
+    }
     if (item?.type === 'relay_spdt') return this.relayPins.find((pin) => pin.side === side)?.name ?? side;
     if (item?.type === 'input') return side === 'left' ? 'external' : 'circuit';
     if (item?.type === 'output') return side === 'left' ? 'circuit' : 'external';
@@ -518,28 +660,74 @@ export class App implements OnInit, OnDestroy {
     this.customName = (event.target as HTMLInputElement).value;
   }
 
+  private arrayPorts(item: CircuitComponent): Omit<CustomPort, 'id'>[] {
+    const members = this.arrayMembers(item.custom);
+    if (!members) return [];
+    return members.map((member) => ({
+      name: `${item.label.trim()}[${member.index}]`,
+      direction: member.direction,
+      endpoint: { id: item.id, side: member.side },
+      groupName: item.label.trim(),
+      groupIndex: member.index,
+    }));
+  }
+
+  arrayGroupDescription(item: CircuitComponent): string | null {
+    const members = this.arrayMembers(item.custom);
+    return members ? `Exposed ${members[0].direction} group: ${item.label.trim()} [${members.length}]` : null;
+  }
+
+  private arrayNamesAreUnique(items: CircuitComponent[]): boolean {
+    const groups = new Set<string>();
+    for (const item of items) {
+      if ((item.type === 'input' || item.type === 'output') && item.groupName?.trim()) {
+        groups.add(this.groupSide(item.type, item.groupName.trim()));
+      }
+    }
+    for (const item of items) {
+      const members = this.arrayMembers(item.custom);
+      if (!members) continue;
+      const name = item.label.trim();
+      const key = this.groupSide(members[0].direction, name);
+      if (!name || groups.has(key)) return false;
+      groups.add(key);
+    }
+    return true;
+  }
+
   saveCustomComponent(): void {
     const name = this.customName.trim();
     const selected = this.components.filter((item) => this.customSelection.has(item.id));
     const markers = selected.filter((item) => item.type === 'input' || item.type === 'output');
-    if (!name || !markers.length || markers.some((item) => !item.label.trim())) {
-      this.showToast('Choose a name and at least one named Input or Output component.');
+    const arrays = selected.flatMap((item) => this.arrayPorts(item));
+    if (!name || (!markers.length && !arrays.length) || markers.some((item) => !item.label.trim())) {
+      this.showToast('Choose a name and at least one named Input or Output component or array.');
       return;
     }
+    if (!this.arrayNamesAreUnique(selected)) {
+      this.showToast('Give each input or output array a distinct, non-empty label.');
+      return;
+    }
+    const exposed: Omit<CustomPort, 'id'>[] = [
+      ...markers.map((item) => ({
+        name: item.label.trim(),
+        direction: item.type === 'input' ? 'input' as const : 'output' as const,
+        endpoint: { id: item.id, side: item.type === 'input' ? 'right' : 'left' },
+      })),
+      ...arrays,
+    ];
     const definition: CustomDefinition = {
       id: crypto.randomUUID(),
       name,
       components: structuredClone(selected),
       wires: structuredClone(this.wires.filter((wire) => this.customSelection.has(wire.from.id) && this.customSelection.has(wire.to.id))),
-      ports: markers.map((item, index) => ({
+      ports: exposed.map((port, index) => ({
         id: `port-${index}`,
-        name: item.label.trim(),
-        direction: item.type === 'input' ? 'input' : 'output',
-        endpoint: { id: item.id, side: item.type === 'input' ? 'right' : 'left' },
+        ...port,
       })),
     };
     if (!this.isCustomDefinition(definition)) {
-      this.showToast('The selected circuit cannot be saved as a component.');
+      this.showToast('Invalid circuit or terminal group. Each group needs at least two unique, non-negative indexes.');
       return;
     }
     if (this.customLibraryReadFailed) {
@@ -688,37 +876,53 @@ export class App implements OnInit, OnDestroy {
       return;
     }
     const name = this.projectName.trim();
+    if (!this.arrayNamesAreUnique(this.components)) {
+      this.showToast('Give each input or output array a distinct, non-empty label.');
+      return;
+    }
     const componentsById = new Map(this.components.map((item) => [item.id, item]));
     const ports: CustomPort[] = [];
     for (const port of session.original.ports) {
       const item = componentsById.get(port.endpoint.id);
-      if (!item || !this.getPins(item).some((pin) => pin.side === port.endpoint.side)) continue;
+      if (!item || !this.isComponentTerminal(item, port.endpoint.side)) continue;
       if (item.type === 'input' || item.type === 'output') {
         ports.push({ ...port, name: item.label.trim() });
+      } else if (port.groupName !== undefined && this.arrayMembers(item.custom)) {
+        ports.push({ ...port, groupName: item.label.trim(), name: `${item.label.trim()}[${port.groupIndex}]` });
       } else {
         ports.push(structuredClone(port));
       }
     }
     const usedIds = new Set(session.original.ports.map((port) => port.id));
     for (const item of this.components) {
-      if (item.type !== 'input' && item.type !== 'output') continue;
-      const side = item.type === 'input' ? 'right' : 'left';
-      if (ports.some((port) => port.endpoint.id === item.id)) continue;
-      let index = 0;
-      while (usedIds.has(`port-${index}`)) index++;
-      const id = `port-${index}`;
-      usedIds.add(id);
-      ports.push({ id, name: item.label.trim(), direction: item.type, endpoint: { id: item.id, side } });
+      const candidates: Omit<CustomPort, 'id'>[] = item.type === 'input' || item.type === 'output'
+        ? [{ name: item.label.trim(), direction: item.type, endpoint: { id: item.id, side: item.type === 'input' ? 'right' : 'left' } }]
+        : this.arrayPorts(item);
+      for (const candidate of candidates) {
+        if (ports.some((port) => port.endpoint.id === candidate.endpoint.id &&
+            (item.type === 'input' || item.type === 'output' || port.endpoint.side === candidate.endpoint.side))) continue;
+        let index = 0;
+        while (usedIds.has(`port-${index}`)) index++;
+        const id = `port-${index}`;
+        usedIds.add(id);
+        ports.push({ id, ...candidate });
+      }
     }
+    const arrayDirection = session.original.arrayDirection ?? this.arrayMembers(session.original)?.[0]?.direction;
     const replacement: CustomDefinition = {
       id: session.original.id,
       name,
       components: structuredClone(this.components),
       wires: structuredClone(this.wires),
       ports,
+      ...(arrayDirection ? { arrayDirection } : {}),
     };
+    if (arrayDirection && !this.arrayMembers(replacement)) {
+      this.showToast('An array must retain its indexed terminals and matching grouped terminal.');
+      return;
+    }
     if (!this.isCustomDefinition(replacement)) {
-      this.showToast('Choose a name and at least one valid, named terminal.');
+      this.showToast('Choose a name and valid terminals. Each group needs at least two unique, non-negative indexes.');
       return;
     }
     const matchingIds = new Set([session.original.id]);
@@ -738,6 +942,23 @@ export class App implements OnInit, OnDestroy {
     }
     const removed = new Set(session.original.ports.filter((port) =>
       !ports.some((entry) => entry.id === port.id)).map((port) => port.id));
+    const oldArray = this.arrayMembers(session.original);
+    const newArray = this.arrayMembers(replacement);
+    for (const member of oldArray ?? []) {
+      if (!newArray?.some((entry) => entry.side === member.side && entry.index === member.index)) removed.add(member.side);
+    }
+    const oldPins = this.customPins(session.original);
+    const newPins = this.customPins(replacement);
+    for (const pin of oldPins) {
+      const updated = newPins.find((entry) => entry.side === pin.side);
+      const oldIndexes = this.groupIndexes(session.original, pin.side);
+      const newIndexes = this.groupIndexes(replacement, pin.side);
+      if (!updated || !this.equalData(pin.ports.map((port) => port.id), updated.ports.map((port) => port.id)) ||
+          !this.equalData(oldIndexes, newIndexes)) {
+        removed.add(pin.side);
+        if (pin.ports.length > 1) pin.ports.forEach((port) => removed.add(port.id));
+      }
+    }
     const hasConnectedRemovedPort = (items: CircuitComponent[], wires: CircuitWire[], parentPorts: CustomPort[]): boolean => {
       for (const item of items) {
         if (item.type !== 'custom' || !item.custom) continue;
@@ -751,7 +972,7 @@ export class App implements OnInit, OnDestroy {
     if (removed.size && (this.circuitTabs.some((tab) => tab.id !== session.id &&
           hasConnectedRemovedPort(tab.components, tab.wires, tab.original?.ports ?? [])) ||
         this.customLibrary.some((entry) => hasConnectedRemovedPort(entry.components, entry.wires, entry.ports)))) {
-      this.showToast('A removed terminal is connected. Disconnect it from all circuits before saving.');
+      this.showToast('A removed terminal is connected, or a connected terminal group has changed. Disconnect it from all circuits before saving.');
       return;
     }
     const updateDefinition = (definition: CustomDefinition): CustomDefinition => {
@@ -892,6 +1113,67 @@ export class App implements OnInit, OnDestroy {
       item.x = Math.max(12, Math.round(position.x - 88));
       item.y = Math.max(40, Math.round(position.y - this.componentSize(item).height / 2));
     }
+  }
+
+  openArrayEditor(direction: 'input' | 'output'): void {
+    if (this.running) {
+      this.showToast('Stop the simulation before adding components.');
+      return;
+    }
+    this.arrayIndexes = '0, 1, 2, 3';
+    this.arrayEditor = direction;
+  }
+
+  updateArrayIndexes(event: Event): void {
+    this.arrayIndexes = (event.target as HTMLInputElement).value;
+  }
+
+  addArrayComponent(): void {
+    const direction = this.arrayEditor;
+    if (!direction) return;
+    if (this.running) {
+      this.showToast('Stop the simulation before adding components.');
+      return;
+    }
+    const parts = this.arrayIndexes.split(',').map((part) => part.trim());
+    const indexes = parts.map(Number);
+    if (parts.length < 2 || parts.length > 32 ||
+        parts.some((part, index) => !/^\d+$/.test(part) || !Number.isSafeInteger(indexes[index])) ||
+        new Set(indexes).size !== indexes.length) {
+      this.showToast('Enter 2 to 32 distinct non-negative integer indexes, separated by commas.');
+      return;
+    }
+    indexes.sort((a, b) => a - b);
+    const components: CircuitComponent[] = [];
+    const ports: CustomPort[] = [];
+    const wires: CircuitWire[] = [];
+    indexes.forEach((index, position) => {
+      const inputId = `input-${position}`;
+      const outputId = `output-${position}`;
+      const groupedInput = direction === 'output';
+      components.push(
+        { id: inputId, type: 'input', x: 150, y: 70 + position * 45, label: groupedInput ? `bus${index}` : `${index}`,
+          on: false, energized: false, ...(groupedInput ? { groupName: 'bus', groupIndex: index } : {}) },
+        { id: outputId, type: 'output', x: 500, y: 70 + position * 45, label: groupedInput ? `${index}` : `bus${index}`,
+          on: false, energized: false, ...(!groupedInput ? { groupName: 'bus', groupIndex: index } : {}) },
+      );
+      ports.push(
+        { id: `input-port-${position}`, name: groupedInput ? `bus${index}` : `${index}`, direction: 'input', endpoint: { id: inputId, side: 'right' } },
+        { id: `output-port-${position}`, name: groupedInput ? `${index}` : `bus${index}`, direction: 'output', endpoint: { id: outputId, side: 'left' } },
+      );
+      wires.push({ id: `wire-${position}`, from: { id: inputId, side: 'right' }, to: { id: outputId, side: 'left' }, energized: false });
+    });
+    const definition: CustomDefinition = {
+      id: `relay-array:${direction}:${indexes.join(',')}`,
+      name: direction === 'input' ? 'Input array' : 'Output array',
+      components, ports, wires, arrayDirection: direction,
+    };
+    if (!this.isCustomDefinition(definition)) {
+      this.showToast('The array component could not be created.');
+      return;
+    }
+    this.arrayEditor = null;
+    this.addCustomComponent(definition);
   }
 
   startCustomLibraryDrag(event: DragEvent, definition: CustomDefinition): void {
@@ -1046,6 +1328,32 @@ export class App implements OnInit, OnDestroy {
       this.connectingFrom = null;
       return;
     }
+    const fromGroup = this.groupIndexes(this.getComponent(from.id)?.custom, from.side);
+    const toGroup = this.groupIndexes(this.getComponent(to.id)?.custom, to.side);
+    if (fromGroup && toGroup && !this.equalData(fromGroup, toGroup)) {
+      this.showToast('Connect groups with the same indexes.');
+      this.connectingFrom = null;
+      return;
+    }
+    if (!!fromGroup !== !!toGroup) {
+      const group = fromGroup ? from : to;
+      const definition = this.getComponent(group.id)?.custom;
+      const pin = definition && this.customPins(definition).find((entry) => entry.side === group.side);
+      if (!definition || !pin) {
+        this.showToast('The terminal group is no longer available.');
+        this.connectingFrom = null;
+        return;
+      }
+      this.pendingGroupConnection = {
+        from, to, group, name: pin.name,
+        members: pin.ports.map((port) => ({
+          side: port.id,
+          label: `${pin.name}[${this.portGroup(definition, port)?.index}] (${port.name})`,
+        })),
+      };
+      this.connectingFrom = null;
+      return;
+    }
     const duplicate = this.wires.some((wire) =>
       (wire.from.id === from.id && wire.from.side === from.side && wire.to.id === to.id && wire.to.side === to.side) ||
       (wire.to.id === from.id && wire.to.side === from.side && wire.from.id === to.id && wire.from.side === to.side),
@@ -1055,6 +1363,22 @@ export class App implements OnInit, OnDestroy {
     } else {
       this.wires = [...this.wires, { id: this.makeId('w'), from, to, energized: false }];
     }
+    this.connectingFrom = null;
+  }
+
+  chooseGroupMember(side: string): void {
+    const pending = this.pendingGroupConnection;
+    if (!pending || !pending.members.some((member) => member.side === side)) return;
+    this.pendingGroupConnection = null;
+    const member = { id: pending.group.id, side };
+    const fromIsGroup = pending.from.id === pending.group.id && pending.from.side === pending.group.side;
+    const from = fromIsGroup ? member : pending.from;
+    const to = fromIsGroup ? pending.to : member;
+    this.connectTerminals(from, to);
+  }
+
+  cancelGroupConnection(): void {
+    this.pendingGroupConnection = null;
     this.connectingFrom = null;
   }
 
@@ -1109,6 +1433,7 @@ export class App implements OnInit, OnDestroy {
     const from = this.getComponent(wire.from.id);
     const to = this.getComponent(wire.to.id);
     if (!from || !to || from.id === to.id || from.type === 'battery' || to.type === 'battery') return undefined;
+    if (this.groupForMember(from.custom, wire.from.side) || this.groupForMember(to.custom, wire.to.side)) return undefined;
     const connectedToBattery = (item: CircuitComponent): boolean =>
       item.type === 'input' && this.wires.some((candidate) =>
         (candidate.from.id === item.id || candidate.to.id === item.id) &&
@@ -1148,7 +1473,8 @@ export class App implements OnInit, OnDestroy {
   private wireRoute(wire: CircuitWire): { path: string; blocked: boolean } {
     if (this.hiddenConnection(wire)) return { path: '', blocked: false };
     const layout = JSON.stringify([
-      this.components.map((item) => [item.id, item.type, item.x, item.y, item.rotation]),
+      this.components.map((item) => [item.id, item.type, item.x, item.y, item.rotation,
+        item.custom ? this.customPins(item.custom).map((pin) => [pin.side, pin.direction]) : null]),
       this.wires.map((item) => [item.id, item.from.id, item.from.side, item.to.id, item.to.side]),
     ]);
     if (layout !== this.routeLayout) {
@@ -1759,7 +2085,7 @@ export class App implements OnInit, OnDestroy {
       for (const wire of definition.wires) {
         const from = ids.get(wire.from.id);
         const to = ids.get(wire.to.id);
-        if (from && to) wires.push({ ...wire, from: { ...wire.from, id: from }, to: { ...wire.to, id: to } });
+        if (from && to) wires.push({ ...wire, energized: false, from: { ...wire.from, id: from }, to: { ...wire.to, id: to } });
       }
       for (const port of definition.ports) {
         const id = ids.get(port.endpoint.id);
@@ -1842,11 +2168,21 @@ export class App implements OnInit, OnDestroy {
     };
 
     const buildEdges = (): CircuitEdge[] => {
-      const edges: CircuitEdge[] = this.simulationWires.map((wire) => ({
-        a: `${wire.from.id}:${wire.from.side}`,
-        b: `${wire.to.id}:${wire.to.side}`,
-        wire,
-      }));
+      const byId = new Map(items.map((item) => [item.id, item]));
+      const edges: CircuitEdge[] = this.simulationWires.flatMap((wire) => {
+        const from = byId.get(wire.from.id);
+        const to = byId.get(wire.to.id);
+        const fromPin = from?.custom && this.customPins(from.custom).find((pin) => pin.side === wire.from.side);
+        const toPin = to?.custom && this.customPins(to.custom).find((pin) => pin.side === wire.to.side);
+        if (fromPin && toPin && fromPin.ports.length > 1 && toPin.ports.length > 1) {
+          return fromPin.ports.map((port, index) => ({
+            a: `${wire.from.id}:${port.id}`,
+            b: `${wire.to.id}:${toPin.ports[index].id}`,
+            wire,
+          }));
+        }
+        return [{ a: `${wire.from.id}:${wire.from.side}`, b: `${wire.to.id}:${wire.to.side}`, wire }];
+      });
       edges.push(...this.simulationBridges);
       items.forEach((item) => {
         if (item.type === 'battery' || item.type === 'custom') return;
@@ -1886,7 +2222,7 @@ export class App implements OnInit, OnDestroy {
     }
     edges.forEach((edge) => {
       if (edge.wire) {
-        edge.wire.energized = [edge.a, edge.b].some((node) =>
+        edge.wire.energized ||= [edge.a, edge.b].some((node) =>
           batteries.some((battery) => reachable(`${battery.id}:right`, node, edges) || reachable(`${battery.id}:left`, node, edges)),
         );
       }
@@ -1944,7 +2280,8 @@ export class App implements OnInit, OnDestroy {
 
   private coilSwaps(): Set<string> {
     const layout = JSON.stringify([
-      this.components.map((item) => [item.id, item.type, item.x, item.y, item.rotation]),
+      this.components.map((item) => [item.id, item.type, item.x, item.y, item.rotation,
+        item.custom ? this.customPins(item.custom).map((pin) => [pin.side, pin.direction]) : null]),
       this.wires.map((wire) => [wire.id, wire.from.id, wire.from.side, wire.to.id, wire.to.side]),
     ]);
     if (layout === this.coilLayout) return this.swappedCoils;
@@ -1963,7 +2300,8 @@ export class App implements OnInit, OnDestroy {
       components.get(endpoint.id)?.type === 'relay_spdt' && (endpoint.side === 'A1' || endpoint.side === 'A2');
     const wires = this.wires.filter((wire) => !this.hiddenConnection(wire) && (isCoil(wire.from) || isCoil(wire.to)));
     const pinFor = (item: CircuitComponent, side: TerminalSide): TerminalPin | undefined => {
-      const pins = item.type === 'custom' ? this.getPins(item) : item.type !== 'relay_spdt'
+      if (item.type === 'custom') return this.physicalPin(item, side);
+      const pins = item.type !== 'relay_spdt'
         ? this.simplePins
         : swapped.has(item.id) ? this.swappedRelayPins : this.relayPins;
       return pins.find((pin) => pin.side === side);
@@ -2011,7 +2349,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   private pinPosition(item: CircuitComponent, side: TerminalSide): Point {
-    return this.positionForPin(item, this.getPins(item).find((entry) => entry.side === side));
+    return this.positionForPin(item, this.physicalPin(item, side));
   }
 
   private positionForPin(item: CircuitComponent, pin: TerminalPin | undefined): Point {
@@ -2038,7 +2376,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   private pinDirection(item: CircuitComponent, side: TerminalSide): Point {
-    return this.directionForPin(item, this.getPins(item).find((pin) => pin.side === side));
+    return this.directionForPin(item, this.physicalPin(item, side));
   }
 
   private directionForPin(item: CircuitComponent, pin: TerminalPin | undefined): Point {
@@ -2308,9 +2646,10 @@ export class App implements OnInit, OnDestroy {
 
   componentSize(item: CircuitComponent): { width: number; height: number } {
     if (item.type === 'custom' && item.custom) {
+      const pins = this.customPins(item.custom);
       const count = Math.max(
-        item.custom.ports.filter((port) => port.direction === 'input').length,
-        item.custom.ports.filter((port) => port.direction === 'output').length,
+        pins.filter((pin) => pin.direction === 'input').length,
+        pins.filter((pin) => pin.direction === 'output').length,
       );
       return { width: 176, height: Math.max(94, 58 + count * 30) };
     }
@@ -2459,7 +2798,9 @@ export class App implements OnInit, OnDestroy {
 
   private sameCustomDefinition(a: CustomDefinition, b: CustomDefinition): boolean {
     return a.name === b.name && this.equalData(a.components, b.components) &&
-      this.equalData(a.wires, b.wires) && this.equalData(a.ports, b.ports);
+      this.equalData(a.wires, b.wires) && this.equalData(a.ports, b.ports) &&
+      (a.arrayDirection ?? this.arrayMembers(a)?.[0]?.direction) ===
+        (b.arrayDirection ?? this.arrayMembers(b)?.[0]?.direction);
   }
 
   private storeComponents(components: CircuitComponent[]): {
@@ -2523,6 +2864,10 @@ export class App implements OnInit, OnDestroy {
       active.delete(id);
       const expanded = { ...definition, components };
       if (!this.isCustomDefinition(expanded)) return null;
+      if (!expanded.arrayDirection) {
+        const members = this.arrayMembers(expanded);
+        if (members) expanded.arrayDirection = members[0].direction;
+      }
       resolved.set(id, expanded);
       return expanded;
     };
@@ -2581,14 +2926,22 @@ export class App implements OnInit, OnDestroy {
     if (depth > 20 || !this.isRecord(value) || typeof value['id'] !== 'string' ||
         typeof value['name'] !== 'string' || !value['name'].trim() ||
         !Array.isArray(value['components']) || !Array.isArray(value['wires']) || !Array.isArray(value['ports']) ||
+        (value['arrayDirection'] !== undefined && value['arrayDirection'] !== 'input' && value['arrayDirection'] !== 'output') ||
         !value['components'].length || !value['ports'].length) return false;
     const components = new Map<string, Record<string, unknown>>();
+    const nestedDefinitions = new Map<string, CustomDefinition>();
     for (const entry of value['components'] as unknown[]) {
       if (!this.isRecord(entry) || typeof entry['id'] !== 'string' || !entry['id'] ||
           components.has(entry['id']) || !this.isComponentType(entry['type']) ||
           typeof entry['x'] !== 'number' || typeof entry['y'] !== 'number' ||
           typeof entry['label'] !== 'string' ||
-          (entry['type'] === 'custom' && !this.isCustomDefinition(entry['custom'], depth + 1))) return false;
+          (entry['groupName'] !== undefined && typeof entry['groupName'] !== 'string') ||
+          (entry['groupIndex'] !== undefined && (typeof entry['groupIndex'] !== 'number' ||
+            !Number.isSafeInteger(entry['groupIndex']) || entry['groupIndex'] < 0))) return false;
+      if (entry['type'] === 'custom') {
+        if (!this.isCustomDefinition(entry['custom'], depth + 1)) return false;
+        nestedDefinitions.set(entry['id'], entry['custom']);
+      }
       components.set(entry['id'], entry);
     }
     const validEndpoint = (endpoint: unknown): boolean => {
@@ -2596,9 +2949,9 @@ export class App implements OnInit, OnDestroy {
       const component = components.get(endpoint['id']);
       if (!component) return false;
       if (component['type'] === 'custom') {
-        const definition = component['custom'];
-        return this.isRecord(definition) && Array.isArray(definition['ports']) &&
-          definition['ports'].some((port: unknown) => this.isRecord(port) && port['id'] === endpoint['side']);
+        const definition = nestedDefinitions.get(endpoint['id']);
+        return !!definition && (definition.ports.some((port) => port.id === endpoint['side']) ||
+          this.customPins(definition).some((pin) => pin.side === endpoint['side']));
       }
       return component['type'] === 'relay_spdt'
         ? this.relayPins.some((pin) => pin.side === endpoint['side'])
@@ -2608,11 +2961,60 @@ export class App implements OnInit, OnDestroy {
     for (const port of value['ports'] as unknown[]) {
       if (!this.isRecord(port) || typeof port['id'] !== 'string' || !port['id'] || ports.has(port['id']) ||
           typeof port['name'] !== 'string' || !port['name'].trim() ||
+          (port['groupName'] !== undefined && (typeof port['groupName'] !== 'string' || !port['groupName'].trim())) ||
+          (port['groupName'] === undefined && port['groupIndex'] !== undefined) ||
+          (port['groupName'] !== undefined && (typeof port['groupIndex'] !== 'number' ||
+            !Number.isSafeInteger(port['groupIndex']) || port['groupIndex'] < 0)) ||
           (port['direction'] !== 'input' && port['direction'] !== 'output') || !validEndpoint(port['endpoint'])) return false;
       ports.add(port['id']);
     }
-    return (value['wires'] as unknown[]).every((wire) => this.isRecord(wire) &&
-      typeof wire['id'] === 'string' && validEndpoint(wire['from']) && validEndpoint(wire['to']));
+    const groups = new Map<string, Set<number>>();
+    for (const port of value['ports'] as CustomPort[]) {
+      const marker = components.get(port.endpoint.id)!;
+      if (marker['type'] !== 'input' && marker['type'] !== 'output') {
+        const nested = nestedDefinitions.get(port.endpoint.id);
+        if (nested &&
+            this.customPins(nested).some((pin) => pin.side === port.endpoint.side && pin.ports.length > 1)) return false;
+        if (nested && port.groupName !== undefined) {
+          const members = this.arrayMembers(nested);
+          if (members && !members.some((member) => member.side === port.endpoint.side &&
+              member.index === port.groupIndex && member.direction === port.direction)) return false;
+        }
+      }
+      const name = port.groupName?.trim() ??
+        ((marker['type'] === 'input' || marker['type'] === 'output') && typeof marker['groupName'] === 'string'
+          ? marker['groupName'].trim() : '');
+      if (!name) continue;
+      const index = port.groupName !== undefined ? port.groupIndex : marker['groupIndex'];
+      if (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0) return false;
+      const side = this.groupSide(port.direction, name);
+      if (ports.has(side)) return false;
+      const indexes = groups.get(side) ?? new Set<number>();
+      if (indexes.has(index)) return false;
+      indexes.add(index);
+      groups.set(side, indexes);
+    }
+    if ([...groups.values()].some((indexes) => indexes.size < 2)) return false;
+    const groupFor = (endpoint: WireEndpoint): number[] | null => {
+      return this.groupIndexes(nestedDefinitions.get(endpoint.id), endpoint.side);
+    };
+    const validWires = (value['wires'] as unknown[]).every((wire) => {
+      if (!this.isRecord(wire) || typeof wire['id'] !== 'string' ||
+          !validEndpoint(wire['from']) || !validEndpoint(wire['to'])) return false;
+      const from = groupFor(wire['from'] as WireEndpoint);
+      const to = groupFor(wire['to'] as WireEndpoint);
+      return !from && !to || !!from && !!to && this.equalData(from, to);
+    });
+    if (!validWires) return false;
+    if (value['arrayDirection'] !== undefined) {
+      const definition: CustomDefinition = {
+        id: value['id'], name: value['name'], components: value['components'] as CircuitComponent[],
+        wires: value['wires'] as CircuitWire[], ports: value['ports'] as CustomPort[],
+        arrayDirection: value['arrayDirection'],
+      };
+      if (!this.arrayMembers(definition)) return false;
+    }
+    return true;
   }
 
   private applyProject(value: unknown): boolean {
@@ -2660,9 +3062,27 @@ export class App implements OnInit, OnDestroy {
       if (typeof endpoint['id'] !== 'string' || typeof endpoint['side'] !== 'string') return false;
       const item = componentsById.get(endpoint['id']);
       return !!item && (item.type === 'custom'
-        ? item.custom?.ports.some((port) => port.id === endpoint['side']) === true
+        ? this.isComponentTerminal(item, endpoint['side'])
         : this.isTerminalSide(endpoint['side']));
     };
+    for (const wire of value['wires']) {
+      if (!this.isRecord(wire) || !this.isRecord(wire['from']) || !this.isRecord(wire['to'])) continue;
+      const from = wire['from'];
+      const to = wire['to'];
+      if (typeof from['id'] !== 'string' || typeof from['side'] !== 'string' ||
+          typeof to['id'] !== 'string' || typeof to['side'] !== 'string') continue;
+      const invalidGroupEndpoint = (endpoint: Record<string, unknown>, id: string, side: string): boolean => {
+        const definition = componentsById.get(id)?.custom;
+        return !validEndpoint(endpoint) && !!definition &&
+          (side.startsWith('group:') || definition.ports.some((port) => port.id === side));
+      };
+      if (invalidGroupEndpoint(from, from['id'], from['side']) ||
+          invalidGroupEndpoint(to, to['id'], to['side'])) return false;
+      if (!validEndpoint(from) || !validEndpoint(to)) continue;
+      const fromGroup = this.groupIndexes(componentsById.get(from['id'])?.custom, from['side']);
+      const toGroup = this.groupIndexes(componentsById.get(to['id'])?.custom, to['side']);
+      if ((fromGroup || toGroup) && (!fromGroup || !toGroup || !this.equalData(fromGroup, toGroup))) return false;
+    }
     const loadedWires = value['wires'].filter((wire): wire is CircuitWire =>
       this.isRecord(wire) && typeof wire['id'] === 'string' &&
       this.isRecord(wire['from']) && this.isRecord(wire['to']) &&

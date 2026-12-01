@@ -1,0 +1,306 @@
+{
+  "version": 2,
+  "name": "2 registers with bus",
+  "relayDelayMultiplier": 1,
+  "components": [
+    {
+      "id": "c-939",
+      "type": "battery",
+      "x": 151,
+      "y": 401,
+      "label": "Battery",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-953",
+      "type": "input",
+      "x": 14,
+      "y": 48,
+      "label": "v-",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1039",
+      "type": "push_button_no",
+      "x": 103,
+      "y": 282,
+      "label": "reset a",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1043",
+      "type": "switch",
+      "x": 1094,
+      "y": 157,
+      "label": "Switch",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1044",
+      "type": "switch",
+      "x": 1095,
+      "y": 223,
+      "label": "Switch",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1045",
+      "type": "switch",
+      "x": 1097,
+      "y": 285,
+      "label": "Switch",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1046",
+      "type": "switch",
+      "x": 1092,
+      "y": 347,
+      "label": "Switch",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1047",
+      "type": "switch",
+      "x": 1099,
+      "y": 411,
+      "label": "Switch",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1048",
+      "type": "switch",
+      "x": 1100,
+      "y": 467,
+      "label": "Switch",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1049",
+      "type": "switch",
+      "x": 1100,
+      "y": 532,
+      "label": "Switch",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1050",
+      "type": "switch",
+      "x": 1104,
+      "y": 604,
+      "label": "Switch",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1086",
+      "type": "switch",
+      "x": 149,
+      "y": 452,
+      "label": "load B",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1090",
+      "type": "push_button_no",
+      "x": 144,
+      "y": 505,
+      "label": "reset b",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-1095",
+      "type": "switch",
+      "x": 91,
+      "y": 224,
+      "label": "load A",
+      "on": true,
+      "energized": false,
+      "rotation": 0
+    }
+  ],
+  "definitions": [],
+  "wires": [
+    {
+      "id": "w-954",
+      "from": {
+        "id": "c-939",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-953",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1042",
+      "from": {
+        "id": "c-1039",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1051",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1043",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1052",
+      "from": {
+        "id": "c-1044",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1053",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1045",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1054",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1046",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1055",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1047",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1056",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1048",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1057",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1049",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1058",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1050",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1089",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1086",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1094",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1090",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-1096",
+      "from": {
+        "id": "c-1095",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "energized": false
+    }
+  ]
+}

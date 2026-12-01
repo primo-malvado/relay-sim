@@ -57,6 +57,598 @@ describe('App', () => {
     ports: [{ id: 'port-0', name: 'In', direction: 'input' as const, endpoint: { id: 'input', side: 'right' } }],
   });
 
+  it('exposes selected arrays as grouped ports in a new component and simulates them after reload', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    app.openArrayEditor('input');
+    app.arrayIndexes = '0, 3, 7';
+    app.addArrayComponent();
+    const inputArray = app.selectedComponent!;
+    inputArray.label = 's';
+    app.openArrayEditor('output');
+    app.arrayIndexes = '0, 3, 7';
+    app.addArrayComponent();
+    const outputArray = app.selectedComponent!;
+    outputArray.label = 'r';
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), inputArray, 'group:output:bus');
+    app.handleTerminal(new MouseEvent('click'), outputArray, 'group:input:bus');
+    app.projectName = 'Complex';
+    app.openCustomEditor();
+    app.saveCustomComponent();
+    expect(app.customLibrary).toHaveLength(1);
+    const definition = app.customLibrary[0];
+    expect(definition.ports).toHaveLength(6);
+    expect(definition.ports.map((port) => port.groupIndex)).toEqual([0, 3, 7, 0, 3, 7]);
+    app.components = [];
+    app.wires = [];
+    app.addCustomComponent(definition);
+    const box = app.selectedComponent!;
+    expect(app.getPins(box).map((pin) => pin.name)).toEqual(['s [3]', 'r [3]']);
+    app.openArrayEditor('input');
+    app.arrayIndexes = '0, 3, 7';
+    app.addArrayComponent();
+    const source = app.selectedComponent!;
+    app.openArrayEditor('output');
+    app.arrayIndexes = '0, 3, 7';
+    app.addArrayComponent();
+    const target = app.selectedComponent!;
+    app.components.push(
+      { id: 'b', type: 'battery', x: 0, y: 0, label: 'B', on: false, energized: false },
+      ...[0, 1, 2].map((i) => ({ id: `s-${i}`, type: 'switch' as const, x: 0, y: 100 * i, label: `S${i}`, on: false, energized: false })),
+      ...[0, 1, 2].map((i) => ({ id: `l-${i}`, type: 'lamp' as const, x: 600, y: 100 * i, label: `L${i}`, on: false, energized: false })),
+    );
+    app.wires = [0, 1, 2].flatMap((i) => [
+      { id: `power-${i}`, from: { id: 'b', side: 'right' }, to: { id: `s-${i}`, side: 'left' }, energized: false },
+      { id: `switch-${i}`, from: { id: `s-${i}`, side: 'right' }, to: { id: source.id, side: `input-port-${i}` }, energized: false },
+      { id: `lamp-${i}`, from: { id: target.id, side: `output-port-${i}` }, to: { id: `l-${i}`, side: 'left' }, energized: false },
+      { id: `return-${i}`, from: { id: `l-${i}`, side: 'right' }, to: { id: 'b', side: 'left' }, energized: false },
+    ]);
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), source, 'group:output:bus');
+    app.handleTerminal(new MouseEvent('click'), box, 'group:input:s');
+    app.handleTerminal(new MouseEvent('click'), box, 'group:output:r');
+    app.handleTerminal(new MouseEvent('click'), target, 'group:input:bus');
+    expect(app.wires).toHaveLength(14);
+    app.runSimulation();
+    app.toggleSwitch(app.getComponent('s-0')!);
+    app.toggleSwitch(app.getComponent('s-2')!);
+    expect([0, 1, 2].map((i) => app.getComponent(`l-${i}`)!.energized)).toEqual([true, false, true]);
+    app.runSimulation();
+    app.saveProject();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    const loadedBox = restored.componentInstance.components.find((item) => item.custom?.name === 'Complex')!;
+    expect(restored.componentInstance.getPins(loadedBox).map((pin) => pin.name)).toEqual(['s [3]', 'r [3]']);
+    restored.componentInstance.runSimulation();
+    expect([0, 1, 2].map((i) => restored.componentInstance.getComponent(`l-${i}`)!.energized)).toEqual([true, false, true]);
+    restored.destroy();
+    app.editCustomDefinition(box);
+    app.components.find((item) => item.label === 's')!.label = 'renamed';
+    app.saveCustomDefinitionEdits();
+    expect(app.editingCustom).not.toBeNull();
+    expect(app.toastMessage).toContain('connected terminal group has changed');
+    fixture.destroy();
+  });
+
+  it('adds arrays while editing definitions and recognises previously saved arrays', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    app.addCustomComponent(savedDefinition('editable', 'Editable'));
+    app.editCustomDefinition(app.selectedComponent!);
+    app.openArrayEditor('input');
+    app.addArrayComponent();
+    const array = app.selectedComponent!;
+    array.label = 'signals';
+    delete array.custom!.arrayDirection;
+    app.saveCustomDefinitionEdits();
+    expect(app.editingCustom).toBeNull();
+    expect(app.getPins(app.components[0]).map((pin) => pin.name)).toEqual(['In', 'signals [4]']);
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.getPins(restored.componentInstance.components[0]).map((pin) => pin.name))
+      .toEqual(['In', 'signals [4]']);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('requires distinct labels for arrays exposed in the same direction', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    app.openArrayEditor('input');
+    app.addArrayComponent();
+    app.openArrayEditor('input');
+    app.addArrayComponent();
+    app.openCustomEditor();
+    app.saveCustomComponent();
+    expect(app.customLibrary).toHaveLength(0);
+    expect(app.toastMessage).toContain('distinct');
+    app.components[1].label = 'Other';
+    app.saveCustomComponent();
+    expect(app.customLibrary).toHaveLength(1);
+    fixture.destroy();
+  });
+
+  it('connects switches and lamps through input and output arrays and restores their independent signals', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    (fixture.nativeElement.querySelector('[aria-label="Add Input array"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('#array-indexes') as HTMLInputElement).value).toBe('0, 1, 2, 3');
+    (fixture.nativeElement.querySelector('.array-editor-actions button:last-child') as HTMLButtonElement).click();
+    const inputArray = app.selectedComponent!;
+    app.openArrayEditor('output');
+    app.addArrayComponent();
+    const outputArray = app.selectedComponent!;
+    const marker = (id: string, type: 'input' | 'output', groupName: string, groupIndex: number) => ({
+      id, type, x: 0, y: 0, label: id, on: false, energized: false, groupName, groupIndex,
+    });
+    const wire = (id: string, from: string, fromSide: string, to: string, toSide: string) => ({
+      id, from: { id: from, side: fromSide }, to: { id: to, side: toSide }, energized: false,
+    });
+    const device = {
+      id: 'grouped-device', name: 'Device',
+      components: [0, 1, 2, 3].flatMap((i) => [marker(`s${i}`, 'input', 's', i), marker(`r${i}`, 'output', 'r', i)]),
+      wires: [0, 1, 2, 3].map((i) => wire(`internal-${i}`, `s${i}`, 'right', `r${i}`, 'left')),
+      ports: [0, 1, 2, 3].flatMap((i) => [
+        { id: `s-${i}`, name: `s${i}`, direction: 'input' as const, endpoint: { id: `s${i}`, side: 'right' } },
+        { id: `r-${i}`, name: `r${i}`, direction: 'output' as const, endpoint: { id: `r${i}`, side: 'left' } },
+      ]),
+    };
+    app.addCustomComponent(device);
+    const box = app.selectedComponent!;
+    app.components.push(
+      { id: 'battery', type: 'battery', x: 0, y: 0, label: 'B', on: false, energized: false },
+      ...[0, 1, 2, 3].map((i) => ({ id: `switch-${i}`, type: 'switch' as const, x: 50, y: 100 + i * 100, label: `s${i}`, on: false, energized: false })),
+      ...[0, 1, 2, 3].map((i) => ({ id: `lamp-${i}`, type: 'lamp' as const, x: 600, y: 100 + i * 100, label: `L${i}`, on: false, energized: false })),
+    );
+    app.wires = [0, 1, 2, 3].flatMap((i) => [
+      wire(`power-${i}`, 'battery', 'right', `switch-${i}`, 'left'),
+      wire(`return-${i}`, `lamp-${i}`, 'right', 'battery', 'left'),
+    ]);
+    app.setTool('wire');
+    for (const i of [0, 1, 2, 3]) {
+      app.handleTerminal(new MouseEvent('click'), app.getComponent(`switch-${i}`)!, 'right');
+      app.handleTerminal(new MouseEvent('click'), inputArray, `input-port-${i}`);
+      app.handleTerminal(new MouseEvent('click'), outputArray, `output-port-${i}`);
+      app.handleTerminal(new MouseEvent('click'), app.getComponent(`lamp-${i}`)!, 'left');
+    }
+    app.handleTerminal(new MouseEvent('click'), inputArray, 'group:output:bus');
+    app.handleTerminal(new MouseEvent('click'), box, 'group:input:s');
+    app.handleTerminal(new MouseEvent('click'), box, 'group:output:r');
+    app.handleTerminal(new MouseEvent('click'), outputArray, 'group:input:bus');
+    expect(app.pendingGroupConnection).toBeNull();
+    expect(app.wires).toHaveLength(18);
+    expect(app.getPins(inputArray).filter((pin) => pin.x === 0).map((pin) => pin.name)).toEqual(['0', '1', '2', '3']);
+    expect(app.getPins(outputArray).filter((pin) => pin.x === 176).map((pin) => pin.name)).toEqual(['0', '1', '2', '3']);
+    app.runSimulation();
+    app.toggleSwitch(app.getComponent('switch-0')!);
+    app.toggleSwitch(app.getComponent('switch-2')!);
+    expect([0, 1, 2, 3].map((i) => app.getComponent(`lamp-${i}`)!.energized)).toEqual([true, false, true, false]);
+    app.runSimulation();
+    app.saveProject();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.wires).toHaveLength(18);
+    restored.componentInstance.runSimulation();
+    expect([0, 1, 2, 3].map((i) => restored.componentInstance.getComponent(`lamp-${i}`)!.energized))
+      .toEqual([true, false, true, false]);
+    restored.destroy();
+    const wrapper = {
+      id: 'array-wrapper', name: 'Array wrapper',
+      components: [
+        { ...inputArray, id: 'array-in' }, { ...box, id: 'device' }, { ...outputArray, id: 'array-out' },
+      ],
+      wires: [
+        wire('bus-in', 'array-in', 'group:output:bus', 'device', 'group:input:s'),
+        wire('bus-out', 'device', 'group:output:r', 'array-out', 'group:input:bus'),
+      ],
+      ports: [0, 1, 2, 3].flatMap((i) => [
+        { id: `in-${i}`, name: `in${i}`, direction: 'input' as const, endpoint: { id: 'array-in', side: `input-port-${i}` } },
+        { id: `out-${i}`, name: `out${i}`, direction: 'output' as const, endpoint: { id: 'array-out', side: `output-port-${i}` } },
+      ]),
+    };
+    app.components = app.components.filter((item) => item.type !== 'custom');
+    app.wires = [0, 1, 2, 3].flatMap((i) => [
+      wire(`power-${i}`, 'battery', 'right', `switch-${i}`, 'left'),
+      wire(`return-${i}`, `lamp-${i}`, 'right', 'battery', 'left'),
+    ]);
+    app.addCustomComponent(wrapper);
+    const wrapperBox = app.selectedComponent!;
+    app.wires.push(...[0, 1, 2, 3].flatMap((i) => [
+      wire(`switch-${i}`, `switch-${i}`, 'right', wrapperBox.id, `in-${i}`),
+      wire(`lamp-${i}`, wrapperBox.id, `out-${i}`, `lamp-${i}`, 'left'),
+    ]));
+    app.saveProject();
+    const nested = TestBed.createComponent(App);
+    nested.detectChanges();
+    nested.componentInstance.runSimulation();
+    expect([0, 1, 2, 3].map((i) => nested.componentInstance.getComponent(`lamp-${i}`)!.energized))
+      .toEqual([true, false, true, false]);
+    nested.destroy();
+    fixture.destroy();
+  });
+
+  it('validates array indexes and matches non-contiguous group indexes', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    app.openArrayEditor('input');
+    for (const indexes of ['0', '0, 0', '1, -2', '1, 2.5', '1,', '1, 9007199254740992',
+      Array.from({ length: 33 }, (_, i) => i).join(',')]) {
+      app.arrayIndexes = indexes;
+      app.addArrayComponent();
+      expect(app.components).toHaveLength(0);
+      expect(app.toastMessage).toContain('distinct non-negative integer indexes');
+    }
+    app.arrayIndexes = '7, 0, 3';
+    app.addArrayComponent();
+    const inputArray = app.selectedComponent!;
+    app.openArrayEditor('output');
+    app.arrayIndexes = '3, 7, 0';
+    app.addArrayComponent();
+    const outputArray = app.selectedComponent!;
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), inputArray, 'group:output:bus');
+    app.handleTerminal(new MouseEvent('click'), outputArray, 'group:input:bus');
+    expect(app.wires).toHaveLength(1);
+    expect(app.getPins(inputArray).filter((pin) => pin.x === 0).map((pin) => pin.name)).toEqual(['0', '3', '7']);
+    app.components.push(
+      { id: 'b', type: 'battery', x: 0, y: 0, label: 'B', on: false, energized: false },
+      { id: 's', type: 'switch', x: 0, y: 0, label: 'S', on: false, energized: false },
+      { id: 'seven', type: 'lamp', x: 0, y: 0, label: 'L7', on: false, energized: false },
+      { id: 'zero', type: 'lamp', x: 0, y: 0, label: 'L0', on: false, energized: false },
+    );
+    app.wires.push(
+      { id: 'p', from: { id: 'b', side: 'right' }, to: { id: 's', side: 'left' }, energized: false },
+      { id: 'i', from: { id: 's', side: 'right' }, to: { id: inputArray.id, side: 'input-port-2' }, energized: false },
+      { id: 'o7', from: { id: outputArray.id, side: 'output-port-2' }, to: { id: 'seven', side: 'left' }, energized: false },
+      { id: 'o0', from: { id: outputArray.id, side: 'output-port-0' }, to: { id: 'zero', side: 'left' }, energized: false },
+      { id: 'n7', from: { id: 'seven', side: 'right' }, to: { id: 'b', side: 'left' }, energized: false },
+      { id: 'n0', from: { id: 'zero', side: 'right' }, to: { id: 'b', side: 'left' }, energized: false },
+    );
+    app.runSimulation();
+    app.toggleSwitch(app.getComponent('s')!);
+    expect([app.getComponent('seven')!.energized, app.getComponent('zero')!.energized]).toEqual([true, false]);
+    fixture.destroy();
+  });
+
+  it('connects switches to individual group members, simulates them independently and restores the wires', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    const marker = (id: string, type: 'input' | 'output', groupIndex?: number) => ({
+      id, type, x: 0, y: 0, label: id, on: false, energized: false,
+      ...(groupIndex === undefined ? {} : { groupName: 's', groupIndex }),
+    });
+    const wire = (id: string, from: string, fromSide: string, to: string, toSide: string) => ({
+      id, from: { id: from, side: fromSide }, to: { id: to, side: toSide }, energized: false,
+    });
+    const definition = {
+      id: 'grouped-switches', name: 'Grouped',
+      components: [
+        ...[3, 1, 0, 2].map((i) => marker(`s${i}`, 'input', i)),
+        ...[0, 1, 2, 3].map((i) => marker(`out${i}`, 'output')),
+      ],
+      wires: [0, 1, 2, 3].map((i) => wire(`internal-${i}`, `s${i}`, 'right', `out${i}`, 'left')),
+      ports: [
+        ...[3, 1, 0, 2].map((i) => ({ id: `s-port-${i}`, name: `s${i}`, direction: 'input' as const, endpoint: { id: `s${i}`, side: 'right' } })),
+        ...[0, 1, 2, 3].map((i) => ({ id: `out-port-${i}`, name: `out${i}`, direction: 'output' as const, endpoint: { id: `out${i}`, side: 'left' } })),
+      ],
+    };
+    app.addCustomComponent(definition);
+    const box = app.selectedComponent!;
+    app.components.push(
+      { id: 'battery', type: 'battery', x: 0, y: 0, label: 'Battery', on: false, energized: false },
+      ...[0, 1, 2, 3].map((i) => ({ id: `switch-${i}`, type: 'switch' as const, x: 20, y: 100 + i * 100, label: `s${i}`, on: false, energized: false })),
+      ...[0, 1, 2, 3].map((i) => ({ id: `lamp-${i}`, type: 'lamp' as const, x: 600, y: 100 + i * 100, label: `L${i}`, on: false, energized: false })),
+    );
+    app.wires = [0, 1, 2, 3].flatMap((i) => [
+      wire(`power-${i}`, 'battery', 'right', `switch-${i}`, 'left'),
+      wire(`load-${i}`, box.id, `out-port-${i}`, `lamp-${i}`, 'left'),
+      wire(`return-${i}`, `lamp-${i}`, 'right', 'battery', 'left'),
+    ]);
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), app.getComponent('switch-0')!, 'right');
+    app.handleTerminal(new MouseEvent('click'), box, 'group:input:s');
+    fixture.detectChanges();
+    const choices = fixture.nativeElement.querySelectorAll('[role="dialog"] .custom-editor-item button') as NodeListOf<HTMLButtonElement>;
+    expect(Array.from(choices).map((button) => button.textContent?.trim())).toEqual([
+      's[0] (s0)', 's[1] (s1)', 's[2] (s2)', 's[3] (s3)',
+    ]);
+    choices[0].click();
+    for (const i of [1, 2, 3]) {
+      app.handleTerminal(new MouseEvent('click'), box, 'group:input:s');
+      app.handleTerminal(new MouseEvent('click'), app.getComponent(`switch-${i}`)!, 'right');
+      app.chooseGroupMember(`s-port-${i}`);
+    }
+    expect(app.wires).toHaveLength(16);
+    expect(app.wires.slice(-4).map((entry) => entry.from.id === box.id ? entry.from.side : entry.to.side))
+      .toEqual(['s-port-0', 's-port-1', 's-port-2', 's-port-3']);
+    expect(app.pinName(box, 's-port-2')).toBe('s[2] (s2)');
+    expect(app.wirePath(app.wires[12])).toContain('M ');
+    app.handleTerminal(new MouseEvent('click'), box, 'group:input:s');
+    app.handleTerminal(new MouseEvent('click'), app.getComponent('switch-0')!, 'right');
+    app.chooseGroupMember('s-port-0');
+    expect(app.wires).toHaveLength(16);
+    expect(app.toastMessage).toContain('already connected');
+    app.handleTerminal(new MouseEvent('click'), box, 'group:input:s');
+    app.handleTerminal(new MouseEvent('click'), app.getComponent('switch-0')!, 'right');
+    app.onKeyDown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(app.pendingGroupConnection).toBeNull();
+    expect(app.wires).toHaveLength(16);
+    app.runSimulation();
+    app.toggleSwitch(app.getComponent('switch-0')!);
+    app.toggleSwitch(app.getComponent('switch-2')!);
+    expect([0, 1, 2, 3].map((i) => app.getComponent(`lamp-${i}`)!.energized)).toEqual([true, false, true, false]);
+    app.runSimulation();
+    app.saveProject();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.wires).toHaveLength(16);
+    restored.componentInstance.runSimulation();
+    expect([0, 1, 2, 3].map((i) => restored.componentInstance.getComponent(`lamp-${i}`)!.energized))
+      .toEqual([true, false, true, false]);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('retains individual group-member wires in nested custom components and protects their indexes', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const definition = {
+      id: 'child-group', name: 'Child',
+      components: [0, 1].map((i) => ({
+        id: `in-${i}`, type: 'input' as const, x: 0, y: 0, label: `s${i}`,
+        on: false, energized: false, groupName: 's', groupIndex: i,
+      })),
+      wires: [],
+      ports: [0, 1].map((i) => ({
+        id: `port-${i}`, name: `s${i}`, direction: 'input' as const, endpoint: { id: `in-${i}`, side: 'right' },
+      })),
+    };
+    app.addCustomComponent(definition);
+    const child = app.selectedComponent!;
+    app.addComponent('switch');
+    const switchItem = app.selectedComponent!;
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), switchItem, 'right');
+    app.handleTerminal(new MouseEvent('click'), child, 'group:input:s');
+    app.chooseGroupMember('port-0');
+    app.addComponent('input');
+    const marker = app.selectedComponent!;
+    app.addComponent('battery');
+    const battery = app.selectedComponent!;
+    app.wires.push({ id: 'power-marker', from: { id: battery.id, side: 'right' },
+      to: { id: marker.id, side: 'left' }, energized: false });
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), marker, 'right');
+    app.handleTerminal(new MouseEvent('click'), child, 'group:input:s');
+    app.chooseGroupMember('port-1');
+    expect(app.hiddenConnection(app.wires[2])).toBe(false);
+    expect(app.wirePath(app.wires[2])).toContain('M ');
+    app.openCustomEditor();
+    app.saveCustomComponent();
+    const parent = app.customLibrary.find((entry) => entry.id !== definition.id)!;
+    expect(parent.wires[0].to.side).toBe('port-0');
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.customLibrary.find((entry) => entry.id === parent.id)?.wires[0].to.side).toBe('port-0');
+    restored.destroy();
+    app.editCustomDefinition(child);
+    app.components[0].groupIndex = 2;
+    app.saveCustomDefinitionEdits();
+    expect(app.editingCustom).not.toBeNull();
+    expect(app.toastMessage).toContain('connected terminal group has changed');
+    fixture.destroy();
+  });
+
+  it('connects terminal groups by index without shorting their signals and restores them from a project', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const marker = (id: string, type: 'input' | 'output', groupName?: string, groupIndex?: number) => ({
+      id, type, x: 0, y: 0, label: id, on: false, energized: false, groupName, groupIndex,
+    });
+    const wire = (id: string, from: string, fromSide: string, to: string, toSide: string) => ({
+      id, from: { id: from, side: fromSide }, to: { id: to, side: toSide }, energized: false,
+    });
+    const source = {
+      id: 'source', name: 'Source',
+      components: [
+        { id: 'battery', type: 'battery' as const, x: 0, y: 0, label: 'Battery', on: false, energized: false },
+        ...[3, 1, 0, 2].map((i) => marker(`s${i}`, 'output', 's', i)),
+      ],
+      wires: [0, 1, 2, 3].map((i) => wire(`s-wire-${i}`, 'battery', i === 0 ? 'right' : 'left', `s${i}`, 'left')),
+      ports: [3, 1, 0, 2].map((i) => ({ id: `s-port-${i}`, name: `s${i}`, direction: 'output' as const, endpoint: { id: `s${i}`, side: 'left' } })),
+    };
+    const target = {
+      id: 'target', name: 'Target',
+      components: [
+        ...[2, 3, 1, 0].map((i) => marker(`t${i}`, 'input', 't', i)),
+        ...[0, 1, 2, 3].map((i) => marker(`o${i}`, 'output')),
+      ],
+      wires: [0, 1, 2, 3].map((i) => wire(`t-wire-${i}`, `t${i}`, 'right', `o${i}`, 'left')),
+      ports: [
+        ...[2, 3, 1, 0].map((i) => ({ id: `t-port-${i}`, name: `t${i}`, direction: 'input' as const, endpoint: { id: `t${i}`, side: 'right' } })),
+        ...[0, 1, 2, 3].map((i) => ({ id: `o-port-${i}`, name: `o${i}`, direction: 'output' as const, endpoint: { id: `o${i}`, side: 'left' } })),
+      ],
+    };
+    app.addCustomComponent(source);
+    const first = app.selectedComponent!;
+    app.addCustomComponent(target);
+    const second = app.selectedComponent!;
+    app.components.push(
+      { id: 'lamp-a', type: 'lamp', x: 400, y: 100, label: 'A', on: false, energized: false },
+      { id: 'lamp-b', type: 'lamp', x: 400, y: 200, label: 'B', on: false, energized: false },
+    );
+    app.wires.push(
+      wire('a1', second.id, 'o-port-0', 'lamp-a', 'left'),
+      wire('a2', second.id, 'o-port-1', 'lamp-a', 'right'),
+      wire('b1', second.id, 'o-port-2', 'lamp-b', 'left'),
+      wire('b2', second.id, 'o-port-3', 'lamp-b', 'right'),
+    );
+    expect(app.getPins(first).map((pin) => pin.name)).toEqual(['s [4]']);
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), first, 'group:output:s');
+    app.handleTerminal(new MouseEvent('click'), second, 'group:input:t');
+    expect(app.wires).toHaveLength(5);
+    app.runSimulation();
+    expect(app.components.filter((item) => item.type === 'lamp').map((item) => item.energized)).toEqual([true, false]);
+    expect(app.wires[4].energized).toBe(true);
+    app.runSimulation();
+    app.saveProject();
+    const restoredTop = TestBed.createComponent(App);
+    restoredTop.detectChanges();
+    expect(restoredTop.componentInstance.wires).toHaveLength(5);
+    restoredTop.componentInstance.runSimulation();
+    expect(restoredTop.componentInstance.components.filter((item) => item.type === 'lamp').map((item) => item.energized))
+      .toEqual([true, false]);
+    restoredTop.destroy();
+    const wrapper = {
+      id: 'wrapper', name: 'Wrapper',
+      components: [
+        { ...first, id: 'nested-source', custom: source },
+        { ...second, id: 'nested-target', custom: target },
+      ],
+      wires: [wire('nested-group', 'nested-source', 'group:output:s', 'nested-target', 'group:input:t')],
+      ports: [0, 1, 2, 3].map((i) => ({
+        id: `out-${i}`, name: `o${i}`, direction: 'output' as const,
+        endpoint: { id: 'nested-target', side: `o-port-${i}` },
+      })),
+    };
+    app.components = app.components.filter((item) => item.type === 'lamp');
+    app.wires = [];
+    app.addCustomComponent(wrapper);
+    const box = app.selectedComponent!;
+    app.wires = [
+      wire('a1', box.id, 'out-0', 'lamp-a', 'left'),
+      wire('a2', box.id, 'out-1', 'lamp-a', 'right'),
+      wire('b1', box.id, 'out-2', 'lamp-b', 'left'),
+      wire('b2', box.id, 'out-3', 'lamp-b', 'right'),
+    ];
+    app.saveProject();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    expect(restored.componentInstance.wires).toHaveLength(4);
+    expect(restored.componentInstance.components.find((item) => item.type === 'custom')?.custom?.wires[0].from.side)
+      .toBe('group:output:s');
+    restored.componentInstance.runSimulation();
+    expect(restored.componentInstance.components.filter((item) => item.type === 'lamp').map((item) => item.energized))
+      .toEqual([true, false]);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('rejects incompatible terminal groups and protects connected groups during definition edits', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const definition = {
+      id: 'grouped', name: 'Grouped',
+      components: [0, 1].map((i) => ({
+        id: `input-${i}`, type: 'input' as const, x: 0, y: 0, label: `s${i}`,
+        on: false, energized: false, groupName: 's', groupIndex: i,
+      })),
+      wires: [],
+      ports: [0, 1].map((i) => ({
+        id: `port-${i}`, name: `s${i}`, direction: 'input' as const, endpoint: { id: `input-${i}`, side: 'right' },
+      })),
+    };
+    app.addCustomComponent(definition);
+    const first = app.selectedComponent!;
+    const other = structuredClone(definition);
+    other.id = 'other';
+    other.components[1].groupIndex = 2;
+    app.addCustomComponent(other);
+    const second = app.selectedComponent!;
+    app.addComponent('lamp');
+    const lamp = app.selectedComponent!;
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), first, 'group:input:s');
+    app.handleTerminal(new MouseEvent('click'), second, 'group:input:s');
+    expect(app.wires).toHaveLength(0);
+    expect(app.toastMessage).toContain('same indexes');
+    app.handleTerminal(new MouseEvent('click'), first, 'group:input:s');
+    app.handleTerminal(new MouseEvent('click'), lamp, 'left');
+    expect(app.wires).toHaveLength(0);
+    expect(app.pendingGroupConnection?.members.map((member) => member.label)).toEqual(['s[0] (s0)', 's[1] (s1)']);
+    app.cancelGroupConnection();
+    app.addCustomComponent(definition);
+    const compatible = app.selectedComponent!;
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), first, 'group:input:s');
+    app.handleTerminal(new MouseEvent('click'), compatible, 'group:input:s');
+    expect(app.wires).toHaveLength(1);
+    app.editCustomDefinition(first);
+    app.components[1].groupIndex = 3;
+    app.saveCustomDefinitionEdits();
+    expect(app.editingCustom).not.toBeNull();
+    expect(app.toastMessage).toContain('connected terminal group has changed');
+    fixture.destroy();
+  });
+
+  it('configures marker groups in properties and rejects duplicate indexes', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.components = [0, 1].map((i) => ({
+      id: `in-${i}`, type: 'input' as const, x: i * 100, y: 0, label: `s${i}`, on: false, energized: false,
+    }));
+    app.selected = { kind: 'component', id: 'in-0' };
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#group-name-in-0') as HTMLInputElement;
+    input.value = 's';
+    input.dispatchEvent(new Event('input'));
+    expect(app.components[0].groupIndex).toBe(0);
+    app.components[1].groupName = 's';
+    app.components[1].groupIndex = 0;
+    app.openCustomEditor();
+    app.saveCustomComponent();
+    expect(app.customLibrary).toHaveLength(0);
+    expect(app.toastMessage).toContain('unique');
+    app.components[1].groupIndex = 1;
+    app.saveCustomComponent();
+    expect(app.customLibrary).toHaveLength(1);
+    expect(app.customLibrary[0].components.map((item) => item.groupIndex)).toEqual([0, 1]);
+    fixture.destroy();
+  });
+
+  it('does not hide individually connected terminals when grouping an existing definition', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const definition = {
+      id: 'plain', name: 'Plain',
+      components: [0, 1].map((i) => ({
+        id: `in-${i}`, type: 'input' as const, x: 0, y: 0, label: `s${i}`, on: false, energized: false,
+      })),
+      wires: [],
+      ports: [0, 1].map((i) => ({
+        id: `port-${i}`, name: `s${i}`, direction: 'input' as const, endpoint: { id: `in-${i}`, side: 'right' },
+      })),
+    };
+    app.addCustomComponent(definition);
+    const box = app.selectedComponent!;
+    app.addComponent('lamp');
+    app.wires = [{
+      id: 'wire', from: { id: box.id, side: 'port-0' },
+      to: { id: app.selectedComponent!.id, side: 'left' }, energized: false,
+    }];
+    app.editCustomDefinition(box);
+    app.components.forEach((item, index) => {
+      item.groupName = 's';
+      item.groupIndex = index;
+    });
+    app.saveCustomDefinitionEdits();
+    expect(app.editingCustom).not.toBeNull();
+    expect(app.toastMessage).toContain('removed terminal is connected');
+    fixture.destroy();
+  });
+
   it('opens nested definitions in tabs and preserves parent drafts while propagating saved changes', () => {
     const child = savedDefinition('child', 'Child');
     const parent = {

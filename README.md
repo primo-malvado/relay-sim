@@ -78,6 +78,34 @@ export the updated circuit file. Existing terminal connections are preserved.
 A terminal cannot be removed while it is connected in the circuit or exposed
 or connected by another saved component; disconnect it first.
 
+To reduce wiring, select Input or Output markers and set the same **Terminal
+group** name and a distinct non-negative **Group index** for each member.
+For example, set group `s` and indexes 0 through 3 on `s0` through `s3`
+(the index is suggested from a numeric label suffix). Save or update the
+component definition. The box displays one `s [4]` terminal; connect it to
+another group with exactly the same indexes. The single thicker connection
+connects corresponding indexes independently, not all signals together.
+Use **Input array** from the component sidebar to connect individual signals,
+such as switches, to a grouped input. Enter 2 to 32 distinct indexes, connect
+each switch to its numbered terminal on the left, and connect the array's
+`bus` terminal on the right to the grouped input. **Output array** does the
+reverse: connect the grouped output to its left-hand `bus` terminal and
+individual loads to the numbered terminals on the right. Array indexes can
+be non-contiguous, but must exactly match the connected group. Arrays are
+saved with the circuit as reusable components.
+When using **Create from circuit**, selected input and output arrays are also
+exposed as grouped terminals on the new component. Their labels become the
+group names; give arrays distinct labels for each direction before creating
+or editing the component. The component retains each array's indexes.
+To connect an individual terminal, such as a switch, to a group, connect it
+to the group terminal and choose the desired member (for example `s[0]`)
+in the dialog. Repeat for the other switches; each wire affects only its
+chosen member. Select a wire to see its member in Properties.
+Inputs and outputs form separate groups even when their names match. Each
+group needs at least two members. To change a connected group or group an
+already connected terminal, first disconnect it everywhere it is used.
+The group and its connections are saved in circuit and component files.
+
 Use the download button beside a saved component to export only that grouped
 circuit as JSON. Choose **Load grouped circuit** in the sidebar to import the
 file; the grouped circuit is added to the workbench and the local library.

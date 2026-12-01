@@ -1,0 +1,789 @@
+{
+  "version": 2,
+  "kind": "grouped-circuit",
+  "root": "494673cc-94ea-4b1f-9c75-1a6af1f37496",
+  "definitions": [
+    {
+      "id": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1",
+      "name": "1 bit ram",
+      "components": [
+        {
+          "id": "c-833",
+          "type": "relay_spdt",
+          "x": 662,
+          "y": 412,
+          "label": "Q",
+          "on": false,
+          "energized": false,
+          "rotation": 270
+        },
+        {
+          "id": "c-865",
+          "type": "input",
+          "x": 591,
+          "y": 491,
+          "label": "~reset",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-876",
+          "type": "output",
+          "x": 692,
+          "y": 604,
+          "label": "data",
+          "on": false,
+          "energized": false,
+          "rotation": 90
+        },
+        {
+          "id": "c-880",
+          "type": "input",
+          "x": 661,
+          "y": 287,
+          "label": "v-",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        }
+      ],
+      "wires": [
+        {
+          "id": "w-848",
+          "from": {
+            "id": "c-833",
+            "side": "NO"
+          },
+          "to": {
+            "id": "c-833",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-868",
+          "from": {
+            "id": "c-865",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-833",
+            "side": "COM"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-883",
+          "from": {
+            "id": "c-880",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-833",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-885",
+          "from": {
+            "id": "c-833",
+            "side": "A2"
+          },
+          "to": {
+            "id": "c-876",
+            "side": "left"
+          },
+          "energized": false
+        }
+      ],
+      "ports": [
+        {
+          "id": "port-0",
+          "name": "~reset",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-865",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-1",
+          "name": "data",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-876",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-2",
+          "name": "v-",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-880",
+            "side": "right"
+          }
+        }
+      ]
+    },
+    {
+      "id": "494673cc-94ea-4b1f-9c75-1a6af1f37496",
+      "name": "8 bit ram lib",
+      "components": [
+        {
+          "id": "c-865",
+          "type": "input",
+          "x": 123,
+          "y": 352,
+          "label": "reset",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-876",
+          "type": "output",
+          "x": 629,
+          "y": 152,
+          "label": "0",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "data",
+          "groupIndex": 0
+        },
+        {
+          "id": "c-880",
+          "type": "input",
+          "x": 12,
+          "y": 167,
+          "label": "v-",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-886",
+          "type": "custom",
+          "x": 400,
+          "y": 142,
+          "label": "1 bit ram",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "customId": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1"
+        },
+        {
+          "id": "c-890",
+          "type": "custom",
+          "x": 397,
+          "y": 211,
+          "label": "1 bit ram",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "customId": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1"
+        },
+        {
+          "id": "c-891",
+          "type": "custom",
+          "x": 397,
+          "y": 277,
+          "label": "1 bit ram",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "customId": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1"
+        },
+        {
+          "id": "c-892",
+          "type": "custom",
+          "x": 394,
+          "y": 342,
+          "label": "1 bit ram",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "customId": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1"
+        },
+        {
+          "id": "c-893",
+          "type": "custom",
+          "x": 393,
+          "y": 405,
+          "label": "1 bit ram",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "customId": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1"
+        },
+        {
+          "id": "c-894",
+          "type": "custom",
+          "x": 392,
+          "y": 470,
+          "label": "1 bit ram",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "customId": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1"
+        },
+        {
+          "id": "c-895",
+          "type": "custom",
+          "x": 390,
+          "y": 534,
+          "label": "1 bit ram",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "customId": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1"
+        },
+        {
+          "id": "c-896",
+          "type": "custom",
+          "x": 390,
+          "y": 598,
+          "label": "1 bit ram",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "customId": "8acd686c-759a-4d4c-a8c3-b6a9a818f8c1"
+        },
+        {
+          "id": "c-898",
+          "type": "relay_spdt",
+          "x": 156,
+          "y": 461,
+          "label": "Relay SPDT",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-899",
+          "type": "input",
+          "x": 130,
+          "y": 166,
+          "label": "v+",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-924",
+          "type": "output",
+          "x": 615,
+          "y": 211,
+          "label": "1",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "data",
+          "groupIndex": 1
+        },
+        {
+          "id": "c-925",
+          "type": "output",
+          "x": 617,
+          "y": 278,
+          "label": "2",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "data",
+          "groupIndex": 2
+        },
+        {
+          "id": "c-926",
+          "type": "output",
+          "x": 614,
+          "y": 349,
+          "label": "3",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "data",
+          "groupIndex": 3
+        },
+        {
+          "id": "c-927",
+          "type": "output",
+          "x": 609,
+          "y": 411,
+          "label": "4",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "data",
+          "groupIndex": 4
+        },
+        {
+          "id": "c-928",
+          "type": "output",
+          "x": 609,
+          "y": 475,
+          "label": "5",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "data",
+          "groupIndex": 5
+        },
+        {
+          "id": "c-929",
+          "type": "output",
+          "x": 604,
+          "y": 543,
+          "label": "6",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "data",
+          "groupIndex": 6
+        },
+        {
+          "id": "c-930",
+          "type": "output",
+          "x": 605,
+          "y": 607,
+          "label": "7",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "data",
+          "groupIndex": 7
+        }
+      ],
+      "wires": [
+        {
+          "id": "w-897",
+          "from": {
+            "id": "c-876",
+            "side": "left"
+          },
+          "to": {
+            "id": "c-886",
+            "side": "port-1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-901",
+          "from": {
+            "id": "c-899",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-898",
+            "side": "COM"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-906",
+          "from": {
+            "id": "c-865",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-898",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-907",
+          "from": {
+            "id": "c-898",
+            "side": "A2"
+          },
+          "to": {
+            "id": "c-880",
+            "side": "right"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-908",
+          "from": {
+            "id": "c-898",
+            "side": "NC"
+          },
+          "to": {
+            "id": "c-886",
+            "side": "port-0"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-909",
+          "from": {
+            "id": "c-890",
+            "side": "port-0"
+          },
+          "to": {
+            "id": "c-898",
+            "side": "NC"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-910",
+          "from": {
+            "id": "c-890",
+            "side": "port-0"
+          },
+          "to": {
+            "id": "c-891",
+            "side": "port-0"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-911",
+          "from": {
+            "id": "c-891",
+            "side": "port-0"
+          },
+          "to": {
+            "id": "c-892",
+            "side": "port-0"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-912",
+          "from": {
+            "id": "c-893",
+            "side": "port-0"
+          },
+          "to": {
+            "id": "c-892",
+            "side": "port-0"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-913",
+          "from": {
+            "id": "c-893",
+            "side": "port-0"
+          },
+          "to": {
+            "id": "c-894",
+            "side": "port-0"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-914",
+          "from": {
+            "id": "c-895",
+            "side": "port-0"
+          },
+          "to": {
+            "id": "c-894",
+            "side": "port-0"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-915",
+          "from": {
+            "id": "c-896",
+            "side": "port-0"
+          },
+          "to": {
+            "id": "c-895",
+            "side": "port-0"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-916",
+          "from": {
+            "id": "c-886",
+            "side": "port-2"
+          },
+          "to": {
+            "id": "c-880",
+            "side": "right"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-917",
+          "from": {
+            "id": "c-886",
+            "side": "port-2"
+          },
+          "to": {
+            "id": "c-890",
+            "side": "port-2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-918",
+          "from": {
+            "id": "c-890",
+            "side": "port-2"
+          },
+          "to": {
+            "id": "c-891",
+            "side": "port-2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-919",
+          "from": {
+            "id": "c-891",
+            "side": "port-2"
+          },
+          "to": {
+            "id": "c-892",
+            "side": "port-2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-920",
+          "from": {
+            "id": "c-892",
+            "side": "port-2"
+          },
+          "to": {
+            "id": "c-893",
+            "side": "port-2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-921",
+          "from": {
+            "id": "c-893",
+            "side": "port-2"
+          },
+          "to": {
+            "id": "c-894",
+            "side": "port-2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-922",
+          "from": {
+            "id": "c-894",
+            "side": "port-2"
+          },
+          "to": {
+            "id": "c-895",
+            "side": "port-2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-923",
+          "from": {
+            "id": "c-895",
+            "side": "port-2"
+          },
+          "to": {
+            "id": "c-896",
+            "side": "port-2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-931",
+          "from": {
+            "id": "c-930",
+            "side": "left"
+          },
+          "to": {
+            "id": "c-896",
+            "side": "port-1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-932",
+          "from": {
+            "id": "c-895",
+            "side": "port-1"
+          },
+          "to": {
+            "id": "c-929",
+            "side": "left"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-933",
+          "from": {
+            "id": "c-928",
+            "side": "left"
+          },
+          "to": {
+            "id": "c-894",
+            "side": "port-1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-934",
+          "from": {
+            "id": "c-893",
+            "side": "port-1"
+          },
+          "to": {
+            "id": "c-927",
+            "side": "left"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-935",
+          "from": {
+            "id": "c-926",
+            "side": "left"
+          },
+          "to": {
+            "id": "c-892",
+            "side": "port-1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-936",
+          "from": {
+            "id": "c-891",
+            "side": "port-1"
+          },
+          "to": {
+            "id": "c-925",
+            "side": "left"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-937",
+          "from": {
+            "id": "c-924",
+            "side": "left"
+          },
+          "to": {
+            "id": "c-890",
+            "side": "port-1"
+          },
+          "energized": false
+        }
+      ],
+      "ports": [
+        {
+          "id": "port-0",
+          "name": "reset",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-865",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-1",
+          "name": "0",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-876",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-2",
+          "name": "v-",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-880",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-3",
+          "name": "v+",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-899",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-4",
+          "name": "1",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-924",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-5",
+          "name": "2",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-925",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-6",
+          "name": "3",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-926",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-7",
+          "name": "4",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-927",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-8",
+          "name": "5",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-928",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-9",
+          "name": "6",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-929",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-10",
+          "name": "7",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-930",
+            "side": "left"
+          }
+        }
+      ]
+    }
+  ]
+}

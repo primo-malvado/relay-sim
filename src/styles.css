@@ -116,6 +116,7 @@
     .wire-path:hover, .wire-path.selected { stroke: #3169e8; stroke-width: 3; }
     .wire-path.energized { stroke: #11a879; stroke-width: 2.8; }
     .wire-path.blocked { stroke: #c05a31; stroke-dasharray: 6 4; }
+    .wire-path.group-wire { stroke-width: 5; }
     .wire-preview { fill: none; stroke: #3169e8; stroke-width: 2; stroke-dasharray: 6 5; }
     .component {
       position: absolute; z-index: 2; width: 136px; height: 94px; transform-origin: center;
@@ -147,6 +148,7 @@
     .terminal.left { left: -5px; }
     .terminal.right { right: -5px; }
     .absolute-terminal { top: 0; left: 0; transform: translate(-50%, -50%); }
+    .terminal.group-terminal { border-radius: 2px; }
     .relay-terminal { top: 0; left: 0; transform: translate(-50%, -50%); }
     .power-marker {
       position: absolute; z-index: 5; display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
@@ -252,6 +254,7 @@
     .custom-marker-warning { margin: 6px 0 0 20px; color: #a45b25; font-size: 11px; }
     .marker-help { color: #68758a; font-size: 11px; line-height: 1.5; }
     .custom-editor-actions { display: flex; gap: 8px; }
+    .array-editor-actions { margin-top: 12px; }
 
     @media (max-width: 1120px) {
       .main { grid-template-columns: 200px minmax(340px, 1fr) 250px; }
