@@ -6,8 +6,8 @@
     {
       "id": "c-939",
       "type": "battery",
-      "x": 715,
-      "y": 481,
+      "x": 1095,
+      "y": 174,
       "label": "Battery",
       "on": false,
       "energized": false,
@@ -108,7 +108,7 @@
       "type": "switch",
       "x": 209,
       "y": 484,
-      "label": "load B",
+      "label": "load B to alu",
       "on": false,
       "energized": false,
       "rotation": 0
@@ -128,7 +128,7 @@
       "type": "switch",
       "x": 214,
       "y": 278,
-      "label": "load A",
+      "label": "load A to alu",
       "on": false,
       "energized": false,
       "rotation": 0
@@ -262,8 +262,8 @@
     {
       "id": "c-1139",
       "type": "custom",
-      "x": 352,
-      "y": 710,
+      "x": 311,
+      "y": 719,
       "label": "C",
       "on": false,
       "energized": false,
@@ -273,9 +273,9 @@
     {
       "id": "c-1140",
       "type": "switch",
-      "x": 203,
-      "y": 658,
-      "label": "load C",
+      "x": 195,
+      "y": 661,
+      "label": "load C to bus",
       "on": false,
       "energized": false,
       "rotation": 0
@@ -283,8 +283,8 @@
     {
       "id": "c-1141",
       "type": "push_button_no",
-      "x": 201,
-      "y": 718,
+      "x": 196,
+      "y": 726,
       "label": "reset C",
       "on": false,
       "energized": false,
@@ -293,8 +293,8 @@
     {
       "id": "c-1142",
       "type": "custom",
-      "x": 505,
-      "y": 639,
+      "x": 873,
+      "y": 719,
       "label": "C bus control",
       "on": false,
       "energized": false,
@@ -316,7 +316,7 @@
       "type": "custom",
       "x": 1130,
       "y": 341,
-      "label": "Output array",
+      "label": "BUS",
       "on": false,
       "energized": false,
       "rotation": 0,
@@ -336,9 +336,9 @@
     {
       "id": "c-1164",
       "type": "switch",
-      "x": 884,
-      "y": 460,
-      "label": "load alu",
+      "x": 858,
+      "y": 354,
+      "label": "load alu to bus",
       "on": false,
       "energized": false,
       "rotation": 0
@@ -346,8 +346,8 @@
     {
       "id": "c-1168",
       "type": "custom",
-      "x": 898,
-      "y": 577,
+      "x": 871,
+      "y": 532,
       "label": "a bus control",
       "on": false,
       "energized": false,
@@ -357,8 +357,8 @@
     {
       "id": "c-1169",
       "type": "custom",
-      "x": 889,
-      "y": 711,
+      "x": 868,
+      "y": 625,
       "label": "b bus control",
       "on": false,
       "energized": false,
@@ -368,8 +368,8 @@
     {
       "id": "c-1176",
       "type": "switch",
-      "x": 744,
-      "y": 571,
+      "x": 661,
+      "y": 562,
       "label": "load a to bus",
       "on": false,
       "energized": false,
@@ -378,8 +378,8 @@
     {
       "id": "c-1179",
       "type": "switch",
-      "x": 737,
-      "y": 699,
+      "x": 665,
+      "y": 644,
       "label": "load b to bus",
       "on": false,
       "energized": false,
@@ -4774,8 +4774,8 @@
         {
           "id": "c-1287",
           "type": "custom",
-          "x": 227,
-          "y": 76,
+          "x": 35,
+          "y": 40,
           "label": "b",
           "on": false,
           "energized": false,
@@ -5587,6 +5587,54 @@
             "side": "port-5"
           },
           "energized": false
+        },
+        {
+          "id": "w-1296",
+          "from": {
+            "id": "c-1228",
+            "side": "group:input:s"
+          },
+          "to": {
+            "id": "c-1229",
+            "side": "group:input:s"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1297",
+          "from": {
+            "id": "c-1227",
+            "side": "group:input:s"
+          },
+          "to": {
+            "id": "c-1228",
+            "side": "group:input:s"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1298",
+          "from": {
+            "id": "c-1227",
+            "side": "group:input:s"
+          },
+          "to": {
+            "id": "c-1226",
+            "side": "group:input:s"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1299",
+          "from": {
+            "id": "c-1226",
+            "side": "group:input:s"
+          },
+          "to": {
+            "id": "c-1224",
+            "side": "group:input:s"
+          },
+          "energized": false
         }
       ],
       "ports": [
@@ -5957,7 +6005,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1051",
@@ -5969,7 +6017,7 @@
         "id": "c-1043",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1052",
@@ -5981,7 +6029,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1053",
@@ -5993,7 +6041,7 @@
         "id": "c-1045",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1054",
@@ -6005,7 +6053,7 @@
         "id": "c-1046",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1055",
@@ -6017,7 +6065,7 @@
         "id": "c-1047",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1056",
@@ -6029,7 +6077,7 @@
         "id": "c-1048",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1057",
@@ -6041,7 +6089,7 @@
         "id": "c-1049",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1058",
@@ -6053,7 +6101,7 @@
         "id": "c-1050",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1089",
@@ -6065,7 +6113,7 @@
         "id": "c-1086",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1094",
@@ -6077,7 +6125,7 @@
         "id": "c-1090",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1096",
@@ -6089,7 +6137,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1104",
@@ -6173,7 +6221,7 @@
         "id": "c-939",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1111",
@@ -6185,7 +6233,7 @@
         "id": "c-1101",
         "side": "port-3"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1112",
@@ -6197,7 +6245,7 @@
         "id": "c-939",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1113",
@@ -6209,7 +6257,7 @@
         "id": "c-939",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1114",
@@ -6221,7 +6269,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1115",
@@ -6233,7 +6281,7 @@
         "id": "c-939",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1116",
@@ -6317,7 +6365,7 @@
         "id": "c-1120",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1129",
@@ -6329,7 +6377,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1130",
@@ -6341,7 +6389,7 @@
         "id": "c-1122",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1131",
@@ -6353,7 +6401,7 @@
         "id": "c-1123",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1132",
@@ -6401,7 +6449,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1138",
@@ -6413,7 +6461,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1143",
@@ -6437,7 +6485,7 @@
         "id": "c-939",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1145",
@@ -6449,7 +6497,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1146",
@@ -6497,7 +6545,7 @@
         "id": "c-1148",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1153",
@@ -6605,7 +6653,7 @@
         "id": "c-1103",
         "side": "group:output:Output array"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1163",
@@ -6641,7 +6689,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1167",
@@ -6653,7 +6701,7 @@
         "id": "c-939",
         "side": "left"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1170",
@@ -6713,7 +6761,7 @@
         "id": "c-1168",
         "side": "port-0"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1175",
@@ -6725,7 +6773,7 @@
         "id": "c-1169",
         "side": "port-0"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1177",
@@ -6749,7 +6797,7 @@
         "id": "c-939",
         "side": "right"
       },
-      "energized": false
+      "energized": true
     },
     {
       "id": "w-1180",
@@ -6773,7 +6821,79 @@
         "id": "c-939",
         "side": "right"
       },
+      "energized": true
+    },
+    {
+      "id": "w-1182",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1103",
+        "side": "port-1"
+      },
+      "energized": true
+    },
+    {
+      "id": "w-1183",
+      "from": {
+        "id": "c-1103",
+        "side": "port-0"
+      },
+      "to": {
+        "id": "c-939",
+        "side": "left"
+      },
+      "energized": true
+    },
+    {
+      "id": "w-1184",
+      "from": {
+        "id": "c-1142",
+        "side": "group:output:b"
+      },
+      "to": {
+        "id": "c-1152",
+        "side": "group:input:bus"
+      },
       "energized": false
+    },
+    {
+      "id": "w-1185",
+      "from": {
+        "id": "c-939",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-1139",
+        "side": "port-2"
+      },
+      "energized": true
+    },
+    {
+      "id": "w-1186",
+      "from": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-1140",
+        "side": "left"
+      },
+      "energized": true
+    },
+    {
+      "id": "w-1187",
+      "from": {
+        "id": "c-1141",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-939",
+        "side": "right"
+      },
+      "energized": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import logicGatesExample from '../../public/logic-gates.json';
 import alu74181Example from '../../public/alu-74181.json';
 import latchMemoryExample from '../../public/latch-memory.json';
 import counterExample from '../../public/counter.json';
+import somaCompletoExample from '../../public/soma-completo.json';
 
 type ComponentType = 'battery' | 'switch' | 'push_button_no' | 'push_button_nc' | 'clock' | 'relay' | 'relay_spdt' | 'contact' | 'lamp' | 'fuse' | 'input' | 'output' | 'custom';
 type TerminalSide = string;
@@ -101,6 +102,7 @@ interface CustomDefinition {
   wires: CircuitWire[];
   ports: CustomPort[];
   arrayDirection?: 'input' | 'output';
+  lampArray?: true;
 }
 
 interface CircuitComponent {
@@ -221,6 +223,8 @@ export class App implements OnInit, OnDestroy {
 
   readonly componentOrder: ComponentType[] = ['battery', 'switch', 'push_button_no', 'push_button_nc', 'clock', 'relay_spdt', 'lamp', 'input', 'output'];
   readonly componentScale = COMPONENT_SCALE;
+  readonly canvasWidth = 5600;
+  readonly canvasHeight = 3400;
   readonly relayDelayMultipliers: RelayDelayMultiplier[] = [1, 10, 100, 1000];
   readonly definitions: Record<ComponentType, { name: string; short: string; info: string }> = {
     battery: { name: 'Battery', short: 'Battery', info: '24 V power source' },
@@ -283,7 +287,7 @@ export class App implements OnInit, OnDestroy {
   tool: ToolMode = 'select';
   connectingFrom: WireEndpoint | null = null;
   pendingGroupConnection: PendingGroupConnection | null = null;
-  arrayEditor: 'input' | 'output' | null = null;
+  arrayEditor: 'input' | 'output' | 'lamp' | null = null;
   arrayIndexes = '0, 1, 2, 3';
   running = false;
   relayDelayMultiplier: RelayDelayMultiplier = 1;
@@ -373,11 +377,6 @@ export class App implements OnInit, OnDestroy {
 
   get litLampCount(): number {
     return this.components.filter((item) => item.type === 'lamp' && item.energized).length;
-  }
-
-  get canvasMargin(): number {
-    const width = this.canvasWrapRef?.nativeElement.clientWidth ?? 1400;
-    return this.zoom < 100 ? Math.max(0, (width - 1400 * this.zoom / 100) / 2) : 0;
   }
 
   get terminalPreviewPath(): string | null {
@@ -916,6 +915,7 @@ export class App implements OnInit, OnDestroy {
       wires: structuredClone(this.wires),
       ports,
       ...(arrayDirection ? { arrayDirection } : {}),
+      ...(session.original.lampArray ? { lampArray: true as const } : {}),
     };
     if (arrayDirection && !this.arrayMembers(replacement)) {
       this.showToast('An array must retain its indexed terminals and matching grouped terminal.');
@@ -1115,7 +1115,7 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  openArrayEditor(direction: 'input' | 'output'): void {
+  openArrayEditor(direction: 'input' | 'output' | 'lamp'): void {
     if (this.running) {
       this.showToast('Stop the simulation before adding components.');
       return;
@@ -1147,6 +1147,30 @@ export class App implements OnInit, OnDestroy {
     const components: CircuitComponent[] = [];
     const ports: CustomPort[] = [];
     const wires: CircuitWire[] = [];
+    if (direction === 'lamp') {
+      indexes.forEach((index, position) => {
+        const id = `lamp-${position}`;
+        components.push({ id, type: 'lamp', x: 300, y: 70 + position * 80, label: `${index}`, on: false, energized: false });
+        ports.push({ id: `input-port-${position}`, name: `bus${index}`, direction: 'input',
+          endpoint: { id, side: 'left' }, groupName: 'bus', groupIndex: index });
+        if (position) {
+          wires.push({ id: `return-${position}`, from: { id: 'lamp-0', side: 'right' },
+            to: { id, side: 'right' }, energized: false });
+        }
+      });
+      ports.push({ id: 'return', name: 'V-', direction: 'input', endpoint: { id: 'lamp-0', side: 'right' } });
+      const definition: CustomDefinition = {
+        id: `relay-lamp-array:${indexes.join(',')}`, name: 'Lamp array',
+        components, ports, wires, lampArray: true,
+      };
+      if (!this.isCustomDefinition(definition)) {
+        this.showToast('The array component could not be created.');
+        return;
+      }
+      this.arrayEditor = null;
+      this.addCustomComponent(definition);
+      return;
+    }
     indexes.forEach((index, position) => {
       const inputId = `input-${position}`;
       const outputId = `output-${position}`;
@@ -1174,6 +1198,19 @@ export class App implements OnInit, OnDestroy {
     }
     this.arrayEditor = null;
     this.addCustomComponent(definition);
+  }
+
+  lampArrayIndicators(item: CircuitComponent): { index: number; energized: boolean }[] {
+    if (!item.custom?.lampArray) return [];
+    let prefix = '\u0000custom:';
+    while (this.components.some((component) => component.id.startsWith(prefix))) prefix += ':';
+    return item.custom.ports
+      .filter((port) => port.groupName === 'bus' && port.groupIndex !== undefined)
+      .sort((a, b) => a.groupIndex! - b.groupIndex!)
+      .map((port) => ({
+        index: port.groupIndex!,
+        energized: this.running && !!this.internalItems.get(prefix + JSON.stringify([item.id, port.endpoint.id]))?.energized,
+      }));
   }
 
   startCustomLibraryDrag(event: DragEvent, definition: CustomDefinition): void {
@@ -2019,6 +2056,7 @@ export class App implements OnInit, OnDestroy {
       'alu-74181.json': alu74181Example,
       'latch-memory.json': latchMemoryExample,
       'counter.json': counterExample,
+      'soma-completo.json': somaCompletoExample,
     };
     return Promise.resolve(examples[file]).then((value) => {
         if (value === undefined) throw new Error(`Unknown example: ${file}`);
@@ -2049,11 +2087,15 @@ export class App implements OnInit, OnDestroy {
       return;
     }
     const bounds = this.components.map((item) => this.componentBounds(item));
+    const minX = Math.min(...bounds.map((box) => box.left));
+    const minY = Math.min(...bounds.map((box) => box.top));
     const maxX = Math.max(...bounds.map((box) => box.right));
     const maxY = Math.max(...bounds.map((box) => box.bottom));
-    const fit = Math.floor(Math.min(wrap.clientWidth / maxX, wrap.clientHeight / maxY) * 100);
+    const fit = Math.floor(Math.min(wrap.clientWidth / (maxX - minX + 80), wrap.clientHeight / (maxY - minY + 80)) * 100);
     this.zoom = Math.max(70, Math.min(115, fit));
-    wrap.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+    this.changeDetector.detectChanges();
+    wrap.scrollTo({ left: Math.max(0, (minX - 40) * this.zoom / 100),
+      top: Math.max(0, (minY - 40) * this.zoom / 100), behavior: 'smooth' });
   }
 
   private refreshSimulationGraph(): void {
@@ -2137,36 +2179,6 @@ export class App implements OnInit, OnDestroy {
     }
     const conductingTypes = new Set<ComponentType>(['fuse', 'input', 'output']);
 
-    const reachable = (start: string, finish: string, edges: CircuitEdge[]): boolean => {
-      const adjacency = new Map<string, string[]>();
-      edges.forEach((edge) => {
-        adjacency.set(edge.a, [...(adjacency.get(edge.a) ?? []), edge.b]);
-        adjacency.set(edge.b, [...(adjacency.get(edge.b) ?? []), edge.a]);
-      });
-      const visited = new Set([start]);
-      const queue = [start];
-      for (let head = 0; head < queue.length; head++) {
-        const current = queue[head];
-        if (current === finish) return true;
-        (adjacency.get(current) ?? []).forEach((next) => {
-          if (!visited.has(next)) {
-            visited.add(next);
-            queue.push(next);
-          }
-        });
-      }
-      return false;
-    };
-
-    const isLoadEnergized = (a: string, b: string, edges: CircuitEdge[]): boolean => {
-      return batteries.some((battery) => {
-        const positive = `${battery.id}:right`;
-        const negative = `${battery.id}:left`;
-        return (reachable(positive, a, edges) && reachable(negative, b, edges)) ||
-          (reachable(positive, b, edges) && reachable(negative, a, edges));
-      });
-    };
-
     const buildEdges = (): CircuitEdge[] => {
       const byId = new Map(items.map((item) => [item.id, item]));
       const edges: CircuitEdge[] = this.simulationWires.flatMap((wire) => {
@@ -2208,6 +2220,37 @@ export class App implements OnInit, OnDestroy {
     };
 
     const edges = buildEdges();
+    const parents = new Map<string, string>();
+    const sizes = new Map<string, number>();
+    const root = (node: string): string => {
+      let current = node;
+      while (parents.has(current)) current = parents.get(current)!;
+      while (parents.has(node)) {
+        const next = parents.get(node)!;
+        parents.set(node, current);
+        node = next;
+      }
+      return current;
+    };
+    for (const edge of edges) {
+      let a = root(edge.a);
+      let b = root(edge.b);
+      if (a === b) continue;
+      if ((sizes.get(a) ?? 1) < (sizes.get(b) ?? 1)) [a, b] = [b, a];
+      parents.set(b, a);
+      sizes.set(a, (sizes.get(a) ?? 1) + (sizes.get(b) ?? 1));
+    }
+    const batteryNetworks = batteries.map((battery) => ({
+      positive: root(`${battery.id}:right`),
+      negative: root(`${battery.id}:left`),
+    }));
+    const poweredNetworks = new Set(batteryNetworks.flatMap((battery) => [battery.positive, battery.negative]));
+    const isLoadEnergized = (a: string, b: string): boolean => {
+      const first = root(a);
+      const second = root(b);
+      return batteryNetworks.some(({ positive, negative }) =>
+        (positive === first && negative === second) || (positive === second && negative === first));
+    };
     const relays = items.filter((item) => item.type === 'relay' || item.type === 'relay_spdt');
     const relayIds = new Set(relays.map((item) => item.id));
     for (const id of this.relayTransitions.keys()) {
@@ -2216,21 +2259,19 @@ export class App implements OnInit, OnDestroy {
     for (const item of relays) {
       const a = item.type === 'relay_spdt' ? `${item.id}:A1` : `${item.id}:left`;
       const b = item.type === 'relay_spdt' ? `${item.id}:A2` : `${item.id}:right`;
-      const target = isLoadEnergized(a, b, edges);
+      const target = isLoadEnergized(a, b);
       if (target === item.energized) this.cancelRelayTransition(item.id);
       else if (this.relayTransitions.get(item.id)?.target !== target) this.scheduleRelayTransition(item.id, target);
     }
     edges.forEach((edge) => {
       if (edge.wire) {
-        edge.wire.energized ||= [edge.a, edge.b].some((node) =>
-          batteries.some((battery) => reachable(`${battery.id}:right`, node, edges) || reachable(`${battery.id}:left`, node, edges)),
-        );
+        edge.wire.energized ||= poweredNetworks.has(root(edge.a));
       }
     });
     items
       .filter((item) => item.type === 'lamp')
       .forEach((item) => {
-        item.energized = isLoadEnergized(`${item.id}:left`, `${item.id}:right`, edges);
+        item.energized = isLoadEnergized(`${item.id}:left`, `${item.id}:right`);
       });
   }
 
@@ -2450,7 +2491,7 @@ export class App implements OnInit, OnDestroy {
         y: inverse ** 3 * start.y + 3 * inverse ** 2 * t * control1.y +
           3 * inverse * t ** 2 * control2.y + t ** 3 * end.y,
       };
-      if (point.x < 0 || point.x > 1400 || point.y < 0 || point.y > 850 ||
+      if (point.x < 0 || point.x > this.canvasWidth || point.y < 0 || point.y > this.canvasHeight ||
         obstacles.some((box) => intersects(previous, point, box))) return null;
       overlap = segments.some((segment) => closeToSegment(point, segment.a, segment.b))
         ? overlap + Math.hypot(point.x - previous.x, point.y - previous.y)
@@ -2535,12 +2576,12 @@ export class App implements OnInit, OnDestroy {
     if (obstacles.some((box) => (box.id !== fromId && crosses(start, from, box)) ||
       (box.id !== toId && crosses(end, to, box)))) return null;
 
-    const xs = [...new Set([0, 1400, from.x, to.x, (from.x + to.x) / 2,
+    const xs = [...new Set([0, this.canvasWidth, from.x, to.x, (from.x + to.x) / 2,
       ...obstacles.flatMap((box) => [box.left - 12, box.left, box.right, box.right + 12])])]
-      .filter((x) => x >= 0 && x <= 1400 || x === from.x || x === to.x).sort((a, b) => a - b);
-    const ys = [...new Set([0, 850, from.y, to.y, (from.y + to.y) / 2,
+      .filter((x) => x >= 0 && x <= this.canvasWidth || x === from.x || x === to.x).sort((a, b) => a - b);
+    const ys = [...new Set([0, this.canvasHeight, from.y, to.y, (from.y + to.y) / 2,
       ...obstacles.flatMap((box) => [box.top - 12, box.top, box.bottom, box.bottom + 12])])]
-      .filter((y) => y >= 0 && y <= 850 || y === from.y || y === to.y).sort((a, b) => a - b);
+      .filter((y) => y >= 0 && y <= this.canvasHeight || y === from.y || y === to.y).sort((a, b) => a - b);
     const segments = occupied.flatMap((route) => route.points.slice(1).map((point, index) =>
       ({ a: route.points[index], b: point }))).filter(({ a, b }) => a.x === b.x || a.y === b.y);
     const congestion = (a: Point, b: Point): number => {
@@ -2651,7 +2692,8 @@ export class App implements OnInit, OnDestroy {
         pins.filter((pin) => pin.direction === 'input').length,
         pins.filter((pin) => pin.direction === 'output').length,
       );
-      return { width: 176, height: Math.max(94, 58 + count * 30) };
+      const lampRows = item.custom.lampArray ? Math.ceil(this.lampArrayIndicators(item).length / 8) : 0;
+      return { width: 176, height: Math.max(94, 58 + count * 30, lampRows ? 90 + lampRows * 30 : 0) };
     }
     return item.type === 'relay_spdt' ? { width: 176, height: 142 } : { width: 136, height: 94 };
   }
@@ -2799,6 +2841,7 @@ export class App implements OnInit, OnDestroy {
   private sameCustomDefinition(a: CustomDefinition, b: CustomDefinition): boolean {
     return a.name === b.name && this.equalData(a.components, b.components) &&
       this.equalData(a.wires, b.wires) && this.equalData(a.ports, b.ports) &&
+      a.lampArray === b.lampArray &&
       (a.arrayDirection ?? this.arrayMembers(a)?.[0]?.direction) ===
         (b.arrayDirection ?? this.arrayMembers(b)?.[0]?.direction);
   }
@@ -2927,6 +2970,7 @@ export class App implements OnInit, OnDestroy {
         typeof value['name'] !== 'string' || !value['name'].trim() ||
         !Array.isArray(value['components']) || !Array.isArray(value['wires']) || !Array.isArray(value['ports']) ||
         (value['arrayDirection'] !== undefined && value['arrayDirection'] !== 'input' && value['arrayDirection'] !== 'output') ||
+        (value['lampArray'] !== undefined && value['lampArray'] !== true) ||
         !value['components'].length || !value['ports'].length) return false;
     const components = new Map<string, Record<string, unknown>>();
     const nestedDefinitions = new Map<string, CustomDefinition>();
@@ -2995,6 +3039,13 @@ export class App implements OnInit, OnDestroy {
       groups.set(side, indexes);
     }
     if ([...groups.values()].some((indexes) => indexes.size < 2)) return false;
+    if (value['lampArray']) {
+      const lampPorts = (value['ports'] as CustomPort[]).filter((port) => port.groupName === 'bus');
+      if (lampPorts.length < 2 || lampPorts.length > 32 ||
+          new Set(lampPorts.map((port) => port.endpoint.id)).size !== lampPorts.length ||
+          lampPorts.some((port) => port.direction !== 'input' || port.endpoint.side !== 'left' ||
+            components.get(port.endpoint.id)?.['type'] !== 'lamp')) return false;
+    }
     const groupFor = (endpoint: WireEndpoint): number[] | null => {
       return this.groupIndexes(nestedDefinitions.get(endpoint.id), endpoint.side);
     };

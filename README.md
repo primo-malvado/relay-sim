@@ -35,6 +35,8 @@ The editor lets you assemble circuits, connect terminals, and test basic
 continuity. The component library includes switches and momentary normally-open
 (NO) and normally-closed (NC) push buttons. The SPDT relay includes an A1/A2
 coil and 11 (COM), 12 (NC), and 14 (NO) contacts.
+The workbench is 5600 by 3400 units; scroll in either direction to reach the
+rest of the canvas. The fit button moves the view to the circuit's components.
 The **Clock** is a periodic two-terminal pulse generator. Select it to adjust
 its interval with the slider from 100 ms to 5000 ms.
 
@@ -93,6 +95,10 @@ reverse: connect the grouped output to its left-hand `bus` terminal and
 individual loads to the numbered terminals on the right. Array indexes can
 be non-contiguous, but must exactly match the connected group. Arrays are
 saved with the circuit as reusable components.
+**Lamp array** displays 2 to 32 lamps with independent indexed inputs and a
+shared `V-` return. Connect its `bus` to a matching group (or select individual
+members), and connect `V-` to the battery return. Each lamp lights only when
+its input and the shared return complete a circuit through the same battery.
 When using **Create from circuit**, selected input and output arrays are also
 exposed as grouped terminals on the new component. Their labels become the
 group names; give arrays distinct labels for each direction before creating
@@ -123,7 +129,44 @@ conflicts with different content already in the library, both versions are
 retained.
 
 The **Examples** menu includes **Full adder**, **Logic gates**, **ALU 74181**,
-**Latch memory**, and **Counter**.
+**Latch memory**, **Counter**, and **Soma completa**.
+
+## Soma completa program
+
+The **Soma completa** example (`public/soma-completo.json`) runs a program
+written in a small assembly language. The program is compiled into the
+circuit's control wiring: each step line `t0`..`t17` of the steps lib drives
+buffered relays ("rw control 1 bit") that switch the datapath's control
+signals, and constants are put on the bus by "rw control 8 bit" blocks.
+
+```asm
+; programs/soma-completo.asm
+load a, 7   ; A = 7
+load b, 4   ; B = 4
+add         ; C = A + B
+```
+
+| Instruction | Effect |
+| --- | --- |
+| `load a, n` / `load b, n` | Clears the register and loads `n` (0–255; decimal, `0x..` or `0b..`). |
+| `add` | `C = A + B` (8 bits; the carry goes to the `c_out` lamp). |
+| `halt` | Stops the clock. Added automatically at the end of the program. |
+
+Comments start with `;` or `#`. Assemble a program into the circuit with:
+
+```bash
+npm run asm -- programs/soma-completo.asm public/soma-completo.json
+```
+
+The assembler replaces only what it generated earlier (ids starting with `p-`
+or `pw-`) and prints the step table. `t0` clears A, B and C. Each instruction
+then takes two steps: an odd step that clears its destination and prepares
+the ALU without using the bus (which also lets the bus empty, since the
+registers latch every 1 they see), and an even step for the bus transfer.
+`halt` latches the **HALT** relay, which disconnects the clock; it is placed on
+an even step, because cutting the clock on an odd step would advance the steps
+lib once more. Up to 7 instructions fit in the 18 steps. To run the program
+again, stop and restart the simulation.
 
 During simulation, relays take 20 ms to actuate and 10 ms to release. The
 **Delay** selector directly multiplies both times by 1, 10, 100, or 1000, which

@@ -1,0 +1,270 @@
+{
+  "version": 2,
+  "kind": "grouped-circuit",
+  "root": "1ca5d6f2-7f07-44d3-8241-35026f1eb596",
+  "definitions": [
+    {
+      "id": "1ca5d6f2-7f07-44d3-8241-35026f1eb596",
+      "name": "one step lib",
+      "components": [
+        {
+          "id": "c-1190",
+          "type": "input",
+          "x": 114,
+          "y": 40,
+          "label": "v-",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-1323",
+          "type": "relay_spdt",
+          "x": 370,
+          "y": 65,
+          "label": "rk",
+          "on": false,
+          "energized": false,
+          "rotation": 180,
+          "pinLabels": {
+            "NO": "t(k)",
+            "NC": "s(k-1)",
+            "COM": "s(k)",
+            "A2": "t(k)"
+          }
+        },
+        {
+          "id": "c-1324",
+          "type": "relay_spdt",
+          "x": 234,
+          "y": 162,
+          "label": "gk",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "pinLabels": {
+            "A1": "t(k-1)",
+            "NO": "t(k)",
+            "COM": "clock"
+          }
+        },
+        {
+          "id": "c-1329",
+          "type": "input",
+          "x": 104,
+          "y": 141,
+          "label": "clock",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-1330",
+          "type": "input",
+          "x": 109,
+          "y": 223,
+          "label": "t(k-1)",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-1331",
+          "type": "input",
+          "x": 248,
+          "y": 102,
+          "label": "s(k-1)",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-1332",
+          "type": "output",
+          "x": 522,
+          "y": 96,
+          "label": "s(k)",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "c-1333",
+          "type": "output",
+          "x": 418,
+          "y": 184,
+          "label": "t(k)",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        }
+      ],
+      "wires": [
+        {
+          "id": "w-1325",
+          "from": {
+            "id": "c-1190",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-1323",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1326",
+          "from": {
+            "id": "c-1190",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-1324",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1327",
+          "from": {
+            "id": "c-1324",
+            "side": "NO"
+          },
+          "to": {
+            "id": "c-1323",
+            "side": "NO"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1328",
+          "from": {
+            "id": "c-1323",
+            "side": "A2"
+          },
+          "to": {
+            "id": "c-1323",
+            "side": "NO"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1334",
+          "from": {
+            "id": "c-1324",
+            "side": "NO"
+          },
+          "to": {
+            "id": "c-1333",
+            "side": "left"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1335",
+          "from": {
+            "id": "c-1332",
+            "side": "left"
+          },
+          "to": {
+            "id": "c-1323",
+            "side": "COM"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1336",
+          "from": {
+            "id": "c-1331",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-1323",
+            "side": "NC"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1337",
+          "from": {
+            "id": "c-1329",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-1324",
+            "side": "COM"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-1338",
+          "from": {
+            "id": "c-1330",
+            "side": "right"
+          },
+          "to": {
+            "id": "c-1324",
+            "side": "A1"
+          },
+          "energized": false
+        }
+      ],
+      "ports": [
+        {
+          "id": "port-0",
+          "name": "v-",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-1190",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-1",
+          "name": "clock",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-1329",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-2",
+          "name": "t(k-1)",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-1330",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-3",
+          "name": "s(k-1)",
+          "direction": "input",
+          "endpoint": {
+            "id": "c-1331",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-4",
+          "name": "s(k)",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-1332",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-5",
+          "name": "t(k)",
+          "direction": "output",
+          "endpoint": {
+            "id": "c-1333",
+            "side": "left"
+          }
+        }
+      ]
+    }
+  ]
+}

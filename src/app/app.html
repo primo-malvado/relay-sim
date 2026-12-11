@@ -27,6 +27,7 @@
           <button role="menuitem" (click)="examplesOpen = false; fetchExample('alu-74181.json')">ALU 74181</button>
           <button role="menuitem" (click)="examplesOpen = false; fetchExample('latch-memory.json')">Latch memory</button>
           <button role="menuitem" (click)="examplesOpen = false; fetchExample('counter.json')">Counter</button>
+          <button role="menuitem" (click)="examplesOpen = false; fetchExample('soma-completo.json')">Soma completa</button>
         </div>
       }
       <button (click)="showHelp()">Help</button>
@@ -84,6 +85,10 @@
         <button class="component-option" aria-label="Add Output array" [disabled]="running" (click)="openArrayEditor('output')">
           <span class="component-icon" [innerHTML]="symbols.output"></span>
           <span>Output array</span>
+        </button>
+        <button class="component-option" aria-label="Add Lamp array" [disabled]="running" (click)="openArrayEditor('lamp')">
+          <span class="component-icon" [innerHTML]="symbols.lamp"></span>
+          <span>Lamp array</span>
         </button>
       </div>
       <div class="section-label">Custom components</div>
@@ -178,15 +183,17 @@
       </div>
 
       <div #canvasWrap class="canvas-wrap">
+        <div class="canvas-size" [style.width.px]="canvasWidth * zoom / 100" [style.height.px]="canvasHeight * zoom / 100">
         <div #canvas class="canvas" [class.empty]="components.length === 0" [class.connect-mode]="tool === 'wire'"
+          [style.width.px]="canvasWidth" [style.height.px]="canvasHeight"
           [style.transform]="'scale(' + zoom / 100 + ')'" [style.transformOrigin]="'top left'"
-        [style.marginLeft.px]="canvasMargin" (dragover)="allowCustomDrop($event)" (drop)="dropCustomComponent($event)" (pointerup)="onCanvasPointerUp()"
+        (dragover)="allowCustomDrop($event)" (drop)="dropCustomComponent($event)" (pointerup)="onCanvasPointerUp()"
         (pointercancel)="onCanvasPointerUp()" (click)="onCanvasClick($event)">
           <div class="canvas-status" [class.running]="running">
             <span class="status-dot"></span>
             <span>{{ running ? 'Simulation running · click switches to operate them' : 'Simulation stopped' }}</span>
           </div>
-          <svg #wireLayer class="wires" viewBox="0 0 1400 850" aria-label="Circuit connections">
+          <svg #wireLayer class="wires" [attr.viewBox]="'0 0 ' + canvasWidth + ' ' + canvasHeight" aria-label="Circuit connections">
             @for (wire of wires; track wire.id) {
               @if (!hiddenConnection(wire)) {
                 <path class="wire-path" [class.group-wire]="isGroupTerminal(wire.from)" [class.energized]="wire.energized" [class.selected]="isSelected('wire', wire.id)"
@@ -202,7 +209,7 @@
             }
           </svg>
           @for (item of components; track item.id) {
-            <div class="component" [class.relay-spdt]="item.type === 'relay_spdt'" [class.custom-component]="item.type === 'custom'"
+            <div class="component" [class.relay-spdt]="item.type === 'relay_spdt'" [class.custom-component]="item.type === 'custom'" [class.lamp-array]="item.custom?.lampArray"
               [class.selected]="isSelected('component', item.id)" [class.energized]="item.energized"
               [class.switch-on]="(item.type === 'switch' || item.type === 'push_button_no' || item.type === 'push_button_nc' || item.type === 'clock') && item.on"
               [class.lamp-on]="item.type === 'lamp' && item.energized"
@@ -226,6 +233,17 @@
                   </div>
                 } @else {
                   <div class="component-label">{{ item.label }} @if (item.energized) { <em>· active</em> }</div>
+                }
+                @if (item.custom?.lampArray) {
+                  <div class="lamp-array-lights">
+                    @for (lamp of lampArrayIndicators(item); track lamp.index) {
+                      <div class="lamp-array-light" [class.on]="lamp.energized"
+                        [attr.aria-label]="'Lamp ' + lamp.index + (lamp.energized ? ' on' : ' off')"
+                        [title]="'Lamp ' + lamp.index + (lamp.energized ? ' on' : ' off')">
+                        <span class="lamp-array-bulb"></span><span>{{ lamp.index }}</span>
+                      </div>
+                    }
+                  </div>
                 }
               </div>
               @for (pin of getPins(item); track pin.side) {
@@ -282,6 +300,7 @@
               }
             </div>
           }
+        </div>
         </div>
       </div>
 
@@ -399,7 +418,7 @@
 @if (arrayEditor; as direction) {
   <div class="modal-backdrop">
     <section class="custom-editor" role="dialog" aria-modal="true" aria-labelledby="array-editor-title">
-      <h2 id="array-editor-title">{{ direction === 'input' ? 'Input array' : 'Output array' }}</h2>
+      <h2 id="array-editor-title">{{ direction === 'input' ? 'Input array' : direction === 'output' ? 'Output array' : 'Lamp array' }}</h2>
       <p>Enter the indexes for the individual terminals. They must match the indexes of the group you connect to.</p>
       <label class="field-label" for="array-indexes">Indexes (2–32, comma-separated)</label>
       <input id="array-indexes" class="text-input" [value]="arrayIndexes" (input)="updateArrayIndexes($event)">

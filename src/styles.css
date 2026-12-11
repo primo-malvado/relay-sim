@@ -103,12 +103,13 @@
     .delay-control select { padding: 5px 4px; border: 1px solid var(--line); border-radius: 6px; color: #47546b; background: #fff; font: inherit; cursor: pointer; }
     .zoom-level { width: 39px; color: #67738a; text-align: center; font-size: 11px; }
     .canvas-wrap { position: relative; overflow: auto; background-color: var(--canvas); }
+    .canvas-size { position: relative; overflow: clip; margin: 0 auto; }
     .canvas {
-      position: relative; width: 1400px; height: 850px; margin: 0 auto;
+      position: absolute; top: 0; left: 0;
       background-image: radial-gradient(#d7deeb 1px, transparent 1px); background-size: 22px 22px;
     }
     .canvas.empty::after {
-      position: absolute; top: 50%; left: 50%; z-index: 0; width: 280px; transform: translate(-50%, -50%);
+      position: absolute; top: 200px; left: 160px; z-index: 0; width: 280px;
       color: #98a2b3; content: "Add components to get started"; text-align: center; font-size: 13px; pointer-events: none;
     }
     .wires { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -140,6 +141,17 @@
     .component-symbol svg { width: 136px; height: 44px; overflow: visible; }
     .component-label { max-width: 130px; overflow: hidden; transform: rotate(var(--counter-rotation, 0deg)); color: #566176; font-size: 18px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
     .component-label em { margin-left: 3px; color: #9aa4b4; font-size: 15px; font-style: normal; font-weight: 500; }
+    .lamp-array .component-label { position: absolute; top: 4px; }
+    .lamp-array-lights {
+      position: absolute; top: 72px; left: 8px; right: 8px;
+      display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px 0;
+    }
+    .lamp-array-light {
+      display: flex; flex-direction: column; align-items: center;
+      overflow: hidden; color: #566176; font-size: 10px; line-height: 12px;
+    }
+    .lamp-array-bulb { width: 13px; height: 13px; border: 1px solid #8793a7; border-radius: 50%; background: #e4e8ee; }
+    .lamp-array-light.on .lamp-array-bulb { border-color: #b57c00; background: #ffc43b; box-shadow: 0 0 6px #e6a51a; }
     .terminal {
       position: absolute; top: 48px; z-index: 4; width: 12px; height: 12px; padding: 0; transform: translateY(-50%);
       border: 2px solid #fff; border-radius: 50%; background: #8793a7; box-shadow: 0 0 0 1px #8793a7; cursor: crosshair;

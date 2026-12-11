@@ -12,6 +12,50 @@ describe('App', () => {
 
   afterEach(() => vi.useRealTimers());
 
+  it('routes connections in the enlarged workbench and scales its scrollable area', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.components = [
+      { id: 's', type: 'switch', x: 2200, y: 1600, label: 'S', on: false, energized: false },
+      { id: 'obstacle', type: 'relay_spdt', x: 2450, y: 1600, label: 'R', on: false, energized: false },
+      { id: 'l', type: 'lamp', x: 2700, y: 1600, label: 'L', on: false, energized: false },
+    ];
+    app.wires = [{ id: 'w', from: { id: 's', side: 'right' }, to: { id: 'l', side: 'left' }, energized: false }];
+    fixture.detectChanges();
+    expect(app.wirePath(app.wires[0])).not.toBe('');
+    expect(app.wireBlocked(app.wires[0])).toBe(false);
+    expect(fixture.nativeElement.querySelector('.wires').getAttribute('viewBox')).toBe('0 0 5600 3400');
+    const zoomOut = fixture.nativeElement.querySelector('[aria-label="Reduzir zoom"]') as HTMLButtonElement;
+    for (let i = 0; i < 3; i++) {
+      zoomOut.click();
+      fixture.detectChanges();
+    }
+    const size = fixture.nativeElement.querySelector('.canvas-size') as HTMLElement;
+    expect(size.style.width).toBe('3920px');
+    expect(size.style.height).toBe('2380px');
+    fixture.destroy();
+  });
+
+  it('fits components located far from the origin into view', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.components = [{ id: 's', type: 'switch', x: 4000, y: 2500, label: 'S', on: false, energized: false }];
+    fixture.detectChanges();
+    const wrap = fixture.nativeElement.querySelector('.canvas-wrap') as HTMLElement;
+    Object.defineProperties(wrap, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+    const scroll = vi.fn();
+    wrap.scrollTo = scroll;
+    app.fitToView();
+    expect(app.zoom).toBe(115);
+    expect((fixture.nativeElement.querySelector('.canvas-size') as HTMLElement).style.width).toBe('6440px');
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({
+      left: expect.any(Number), top: expect.any(Number),
+    }));
+    expect(scroll.mock.calls[0][0].left).toBeGreaterThan(4000);
+    expect(scroll.mock.calls[0][0].top).toBeGreaterThan(2500);
+    fixture.destroy();
+  });
+
   const timedRelayCircuit = () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
@@ -55,6 +99,99 @@ describe('App', () => {
     components: [{ id: 'input', type: 'input' as const, x: 0, y: 0, label: 'In', on: false, energized: false }],
     wires: [],
     ports: [{ id: 'port-0', name: 'In', direction: 'input' as const, endpoint: { id: 'input', side: 'right' } }],
+  });
+
+  it('displays independent lamp array inputs with a shared return and restores them', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    (fixture.nativeElement.querySelector('[aria-label="Add Lamp array"]') as HTMLButtonElement).click();
+    app.arrayIndexes = '7, 0, 3';
+    app.addArrayComponent();
+    const lamps = app.selectedComponent!;
+    expect(app.getPins(lamps).map((pin) => pin.name)).toEqual(['bus [3]', 'V-']);
+    app.openArrayEditor('input');
+    app.arrayIndexes = '0, 3, 7';
+    app.addArrayComponent();
+    const inputs = app.selectedComponent!;
+    app.components.push(
+      { id: 'b', type: 'battery', x: 0, y: 0, label: 'B', on: false, energized: false },
+      ...[0, 3, 7].map((index) => ({
+        id: `s${index}`, type: 'switch' as const, x: 0, y: 0, label: `S${index}`, on: false, energized: false,
+      })),
+    );
+    app.wires = [0, 3, 7].flatMap((index, position) => [
+      { id: `power-${index}`, from: { id: 'b', side: 'right' }, to: { id: `s${index}`, side: 'left' }, energized: false },
+      { id: `signal-${index}`, from: { id: `s${index}`, side: 'right' }, to: { id: inputs.id, side: `input-port-${position}` }, energized: false },
+    ]);
+    app.wires.push({ id: 'return', from: { id: 'b', side: 'left' }, to: { id: lamps.id, side: 'return' }, energized: false });
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), inputs, 'group:output:bus');
+    app.handleTerminal(new MouseEvent('click'), lamps, 'group:input:bus');
+    expect(app.wires).toHaveLength(8);
+    app.runSimulation();
+    app.toggleSwitch(app.getComponent('s0')!);
+    app.toggleSwitch(app.getComponent('s7')!);
+    fixture.detectChanges();
+    expect(app.lampArrayIndicators(lamps).map((lamp) => lamp.energized)).toEqual([true, false, true]);
+    expect([...fixture.nativeElement.querySelectorAll('.lamp-array-light')].map((element) => (element as HTMLElement).getAttribute('aria-label')))
+      .toEqual(['Lamp 0 on', 'Lamp 3 off', 'Lamp 7 on']);
+    app.runSimulation();
+    expect(app.lampArrayIndicators(lamps).every((lamp) => !lamp.energized)).toBe(true);
+    app.saveProject();
+    const restored = TestBed.createComponent(App);
+    restored.detectChanges();
+    const loaded = restored.componentInstance;
+    const loadedLamps = loaded.getComponent(lamps.id)!;
+    loaded.runSimulation();
+    expect(loaded.lampArrayIndicators(loadedLamps).map((lamp) => lamp.energized)).toEqual([true, false, true]);
+    loaded.runSimulation();
+    loaded.wires = loaded.wires.filter((wire) => wire.id !== 'return');
+    loaded.runSimulation();
+    expect(loaded.lampArrayIndicators(loadedLamps).map((lamp) => lamp.energized)).toEqual([false, false, false]);
+    restored.destroy();
+    fixture.destroy();
+  });
+
+  it('keeps battery networks distinct while marking powered and floating wires', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    const supply = {
+      id: 'supply', name: 'Supply',
+      components: [{ id: 'battery', type: 'battery' as const, x: 0, y: 0, label: 'B', on: false, energized: false }],
+      wires: [],
+      ports: [
+        { id: 'positive', name: '+', direction: 'output' as const, endpoint: { id: 'battery', side: 'right' } },
+        { id: 'negative', name: '-', direction: 'output' as const, endpoint: { id: 'battery', side: 'left' } },
+      ],
+    };
+    app.addCustomComponent(supply);
+    const first = app.selectedComponent!;
+    app.addCustomComponent(supply);
+    const second = app.selectedComponent!;
+    app.components.push(
+      { id: 'own', type: 'lamp', x: 0, y: 0, label: 'Own', on: false, energized: false },
+      { id: 'cross', type: 'lamp', x: 0, y: 0, label: 'Cross', on: false, energized: false },
+      { id: 'switch', type: 'switch', x: 0, y: 0, label: 'S', on: false, energized: false },
+      { id: 'fuse', type: 'fuse', x: 0, y: 0, label: 'F', on: false, energized: false },
+    );
+    app.wires = [
+      { id: 'own-p', from: { id: first.id, side: 'positive' }, to: { id: 'own', side: 'left' }, energized: false },
+      { id: 'own-n', from: { id: first.id, side: 'negative' }, to: { id: 'own', side: 'right' }, energized: false },
+      { id: 'cross-p', from: { id: first.id, side: 'positive' }, to: { id: 'cross', side: 'left' }, energized: false },
+      { id: 'cross-n', from: { id: second.id, side: 'negative' }, to: { id: 'cross', side: 'right' }, energized: false },
+      { id: 'floating', from: { id: 'switch', side: 'right' }, to: { id: 'fuse', side: 'left' }, energized: false },
+    ];
+    app.runSimulation();
+    expect(app.getComponent('own')!.energized).toBe(true);
+    expect(app.getComponent('cross')!.energized).toBe(false);
+    expect(app.wires.map((wire) => wire.energized)).toEqual([true, true, true, true, false]);
+    app.runSimulation();
+    app.wires.push({ id: 'shared-return', from: { id: first.id, side: 'negative' },
+      to: { id: second.id, side: 'negative' }, energized: false });
+    app.runSimulation();
+    expect(app.getComponent('cross')!.energized).toBe(true);
+    fixture.destroy();
   });
 
   it('exposes selected arrays as grouped ports in a new component and simulates them after reload', () => {
@@ -1776,7 +1913,18 @@ describe('App', () => {
     examplesButton.click();
     fixture.detectChanges();
     const entries = [...fixture.nativeElement.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim());
-    expect(entries).toEqual(['Logic gates', 'Full adder', 'ALU 74181', 'Latch memory', 'Counter']);
+    expect(entries).toEqual(['Logic gates', 'Full adder', 'ALU 74181', 'Latch memory', 'Counter', 'Soma completa']);
+  });
+
+  it('loads the soma completa example with the assembled program and clock halt', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    await app.fetchExample('soma-completo.json');
+    const labels = app.components.map((item) => item.label);
+    expect(labels).toContain('HALT');
+    expect(labels).toContain('t6: alu->bus');
+    expect(labels).toContain('t2: 7 -> bus');
+    expect(labels).not.toContain('~s0');
   });
 
   it('organizes the example into input, circuit and output columns without changing connections', async () => {
