@@ -1,167 +1,168 @@
 #!/usr/bin/env node
-// Assembler for the "soma completa" relay circuit.
+// Assembler for the "program-asm" relay computer.
 //
-// Compiles a small program into the circuit's control wiring: every micro-operation
-// becomes a "rw control 1 bit" relay whose coil is driven by one step line (t0..t17)
-// of the steps lib and whose contact powers one control signal of the datapath.
-// Constants are "rw control 8 bit" blocks that put a fixed value on the bus.
+// The program lives in the circuit's memory: n bytes (32 by default) of 8 switches, labelled "[n] b7" ...
+// "[n] b0" for address n. This tool sets those switches from a source file; they can also be
+// flipped by hand in the editor. Instructions take one or two bytes:
+//
+//   00000000            halt                  (an all-off byte is halt, and so is every address
+//                                             past the memory: a final halt that does not fit is dropped.
+//                                             A 32 byte memory has no such address: the 5 bit PC
+//                                             goes from 31 back to 0)
+//   0001000c            clc, sec              carry = c
+//   001 n c z 00, t     jmp t, jc t, jnc t,   jump to t (an address or a label, in its own byte):
+//                       jz t, jnz t           jmp always (n c z = 000), jc if carry (010), jnc if not
+//                                             carry (110), jz if zero (001), jnz if not zero (101)
+//   01 dd 0 ooo         add, sub, inc, dec,   C = ALU(A, B, carry), and also dd = C when dd is a, b
+//                       and, or, xor, not     or d ("add" or "add c": only C; "add a": A and C);
+//                       (each with an         carry = the ALU's carry out; zero = 1 when the result
+//                       optional register)    is 0. ooo: the operation (m s3 s2 s1 s0 in the table)
+//   10 dd 0000, n       load r, n             r = n           (dd: 00 a, 01 b, 10 c, 11 d)
+//   11 dd ss 00         load r, s             r = s (copy a register)
 //
 // Usage: node tools/asm.mjs <program.asm> <circuit.json> [output.json]
-//
-// Everything the assembler generates has an id starting with "p-" (components)
-// or "pw-" (wires) and is replaced on every run; the rest of the circuit is kept.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const RW1 = '46c4c93f-1246-4e9a-9747-650ac1dbb754'; // rw control 1 bit
-const RW8 = '24bff86c-b48f-4f26-812e-a269079639c4'; // rw control 8 bit
-const BATTERY = 'c-939';
-const STEPS = 'c-2110';
-const BUS = 'c-1152';
-const STEP_COUNT = 18;
-const FIRST_STEP = 2; // first bus step; t0 resets A, B and C
-
-// Control signals of the datapath: where a buffered step line is connected.
-const SIGNALS = {
-  'reset a': { id: 'c-1099', side: 'port-0' },
-  'reset b': { id: 'c-1101', side: 'port-0' },
-  'reset c': { id: 'c-1139', side: 'port-0' },
-  'a<->bus': { id: 'c-1168', side: 'port-1' },
-  'b<->bus': { id: 'c-1169', side: 'port-1' },
-  'c<->bus': { id: 'c-1142', side: 'port-1' },
-  'a->alu': { id: 'c-1097', side: 'port-1' },
-  'b->alu': { id: 'c-1102', side: 'port-1' },
-  'alu->bus': { id: 'c-1161', side: 'port-1' },
-  '~s0': { id: 'c-1119', side: 'input-port-0' },
-  '~s1': { id: 'c-1119', side: 'input-port-1' },
-  's2': { id: 'c-1119', side: 'input-port-2' },
-  's3': { id: 'c-1119', side: 'input-port-3' },
-  'halt': { id: 'c-4004', side: 'A1' },
+export const MEMORY_BYTES = 32; // default; assemble() uses the circuit's own memory size
+const ADDRESSES = 32; // the PC has 5 bits
+const REGISTERS = { a: 0b00, b: 0b01, c: 0b10, d: 0b11 };
+// The operation code ooo selects a 74181 function (m s3 s2 s1 s0), decoded by relays in the circuit
+// (tools/build-cpu.mjs): m = o2, s3 = o1, s2 = o0, s1 = o0 or (o1 and o2), s0 = o1 and not (o0 and o2).
+// The carry in is the carry register.
+const ALU_OPERATIONS = {
+  inc: 0b000, // A + carry                 (sec first for A + 1)       s 0000, m 0
+  sub: 0b001, // A - B - 1 + carry         (sec first for A - B; carry 0 = borrow)   0110, 0
+  add: 0b010, // A + B + carry             (clc first for A + B)       1001, 0
+  dec: 0b011, // A - 1 + carry             (clc first for A - 1)       1111, 0
+  not: 0b100, // not A                                                 0000, 1
+  xor: 0b101, // A xor B                                               0110, 1
+  and: 0b110, // A and B                                               1011, 1
+  or: 0b111,  // A or B                                                1110, 1
 };
+const CARRY_OPERATIONS = { clc: 0b00010000, sec: 0b00010001 };
+const JUMPS = { jmp: 0b00100000, jc: 0b00101000, jnc: 0b00111000, jz: 0b00100100, jnz: 0b00110100 };
 
-// ALU select lines that must be on for each operation (74181 encoding, ~s0/~s1 inverted).
-const ALU_OPS = {
-  add: ['~s1', 's3'], // S = 1001, M = 0: A plus B
-};
-
-const REGISTERS = ['a', 'b'];
-
-function parseNumber(text, line) {
+function parseNumber(text, line, max = 255) {
   const value = /^0x[0-9a-f]+$/i.test(text) ? parseInt(text, 16)
     : /^0b[01]+$/i.test(text) ? parseInt(text.slice(2), 2)
     : /^\d+$/.test(text) ? parseInt(text, 10) : NaN;
-  if (!Number.isInteger(value) || value < 0 || value > 255) {
-    throw new Error(`line ${line}: "${text}" is not a value between 0 and 255`);
+  if (!Number.isInteger(value) || value < 0 || value > max) {
+    throw new Error(`line ${line}: "${text}" is not a value between 0 and ${max}`);
   }
   return value;
 }
 
-export function parse(source) {
+const alu = (operation, destination) => 0b01000000 | (destination << 4) | operation;
+
+// Returns [{ text, bytes }] in program order. A line may start with a label ("loop:"), which names
+// the address of the next instruction.
+export function parse(source, memoryBytes = MEMORY_BYTES) {
   const program = [];
+  const labels = new Map();
+  const jumps = [];
+  let address = 0;
   source.split('\n').forEach((raw, index) => {
     const line = index + 1;
-    const text = raw.replace(/[;#].*$/, '').trim().toLowerCase();
+    let text = raw.replace(/[;#].*$/, '').trim().toLowerCase();
+    const label = /^([a-z_][a-z0-9_]*)\s*:\s*/.exec(text);
+    if (label) {
+      if (labels.has(label[1])) throw new Error(`line ${line}: the label "${label[1]}" is already defined`);
+      labels.set(label[1], address);
+      text = text.slice(label[0].length);
+    }
     if (!text) return;
+    const before = program.length;
     const [op, ...rest] = text.split(/\s+/);
     const args = rest.join(' ').split(',').map((arg) => arg.trim()).filter(Boolean);
-    if (program.at(-1)?.op === 'halt') throw new Error(`line ${line}: instruction after halt`);
-    if (op === 'load') {
-      if (args.length !== 2 || !REGISTERS.includes(args[0])) {
-        throw new Error(`line ${line}: expected "load a, <value>" or "load b, <value>"`);
+    const expect = (count, usage) => {
+      if (args.length !== count && !(Array.isArray(count) && count.includes(args.length))) {
+        throw new Error(`line ${line}: expected "${usage}"`);
       }
-      program.push({ op, register: args[0], value: parseNumber(args[1], line), line });
-    } else if (op in ALU_OPS || op === 'halt') {
-      if (args.length) throw new Error(`line ${line}: "${op}" takes no operands`);
-      program.push({ op, line });
+    };
+    if (op === 'halt') {
+      expect(0, 'halt');
+      program.push({ text, bytes: [0] });
+    } else if (op in JUMPS) {
+      expect(1, `${op} <address or label>`);
+      const instruction = { text, bytes: [JUMPS[op], 0] };
+      jumps.push({ instruction, target: args[0], line });
+      program.push(instruction);
+    } else if (op in CARRY_OPERATIONS) {
+      expect(0, op);
+      program.push({ text, bytes: [CARRY_OPERATIONS[op]] });
+    } else if (op in ALU_OPERATIONS) {
+      expect([0, 1], `${op} [a|b|c|d]`);
+      const destination = args[0] ?? 'c';
+      if (!(destination in REGISTERS)) throw new Error(`line ${line}: "${destination}" is not a register (a, b, c or d)`);
+      program.push({ text, bytes: [alu(ALU_OPERATIONS[op], REGISTERS[destination])] });
+    } else if (op === 'load') {
+      expect(2, 'load <a|b|c|d>, <value or register>');
+      const [destination, source] = args;
+      if (!(destination in REGISTERS)) throw new Error(`line ${line}: "${destination}" is not a register (a, b, c or d)`);
+      if (source in REGISTERS) {
+        if (source === destination) throw new Error(`line ${line}: "load ${destination}, ${source}" would clear ${destination}`);
+        program.push({ text, bytes: [0b11000000 | (REGISTERS[destination] << 4) | (REGISTERS[source] << 2)] });
+      } else {
+        program.push({ text, bytes: [0b10000000 | (REGISTERS[destination] << 4), parseNumber(source, line)] });
+      }
     } else {
       throw new Error(`line ${line}: unknown instruction "${op}"`);
     }
+    for (const instruction of program.slice(before)) address += instruction.bytes.length;
   });
-  if (program.at(-1)?.op !== 'halt') program.push({ op: 'halt', line: 0 });
+  for (const { instruction, target, line } of jumps) {
+    const value = labels.has(target) ? labels.get(target) : /^[a-z_]/.test(target) ? null : parseNumber(target, line);
+    if (value === null) throw new Error(`line ${line}: unknown label "${target}"`);
+    if (value >= memoryBytes) throw new Error(`line ${line}: the memory has addresses 0..${memoryBytes - 1}, not ${value}`);
+    instruction.bytes[1] = value;
+  }
+  const size = (list) => list.reduce((total, instruction) => total + instruction.bytes.length, 0);
+  // reading past the end of the memory gives 0, which is halt: a final halt need not be stored
+  if (memoryBytes < ADDRESSES && size(program) - 1 === memoryBytes && program.at(-1)?.bytes[0] === 0) program.pop();
+  if (size(program) > memoryBytes) throw new Error(`the program takes ${size(program)} bytes; the memory holds ${memoryBytes}`);
   return program;
 }
 
-// Turns the program into micro-operations: [{ step, signals, constant? }].
-//
-// Every instruction takes two steps:
-//   prep (odd step):  operations that do not touch the bus (clear the destination,
-//                     connect A/B to the ALU, set S); it also gives the bus a step to
-//                     empty, because the registers latch any 1 they see on it.
-//   bus  (even step): the transfer over the bus.
-// halt goes on an even step: those are the steps the steps lib drives while the clock
-// is off, so cutting the clock there does not advance it (on an odd step it would move
-// one step on, and from t17 back to t0, which clears the registers).
-export function microcode(program) {
-  const steps = [];
-  let step = FIRST_STEP - 1;
-  for (const instruction of program) {
-    if (instruction.op === 'halt') {
-      steps.push({ step: step % 2 ? step + 1 : step, signals: ['halt'], instruction });
-      break;
-    }
-    if (instruction.op === 'load') {
-      const r = instruction.register;
-      steps.push({ step, signals: [`reset ${r}`], instruction });
-      steps.push({ step: step + 1, signals: [`${r}<->bus`], constant: instruction.value, instruction });
-    } else {
-      const select = ALU_OPS[instruction.op];
-      steps.push({ step, signals: ['reset c', 'a->alu', 'b->alu', ...select], instruction });
-      steps.push({ step: step + 1, signals: ['a->alu', 'b->alu', ...select, 'alu->bus', 'c<->bus'], instruction });
-    }
-    step += 2;
+// Sets the memory switches; unused bytes become 0 (halt). The memory size is read from the circuit.
+// The switches are in the circuit itself or, with tools/build-cpu.mjs, in the definition of its
+// "memory" component (a project saved with its definitions apart, as public/program-asm.json is).
+export function assemble(circuit, source) {
+  const cellsOf = (list) => list.flatMap((item) => {
+    const match = item.type === 'switch' && /^\[(\d+)\] b([0-7])$/.exec(item.label);
+    return match ? [{ item, address: Number(match[1]), bit: Number(match[2]) }] : [];
+  });
+  const cells = [circuit.components, ...(circuit.definitions ?? []).map((definition) => definition.components)].flatMap(cellsOf);
+  const memoryBytes = cells.length ? Math.max(...cells.map((cell) => cell.address)) + 1 : 0;
+  const labels = new Set(cells.map((cell) => cell.item.label));
+  if (!memoryBytes || labels.size !== cells.length || cells.length !== memoryBytes * 8) {
+    throw new Error(`the circuit's memory switches "[n] b7".."[n] b0" are incomplete or repeated`);
   }
-  const last = steps.at(-1).step;
-  if (last >= STEP_COUNT) {
-    throw new Error(`program needs t${last}, but the steps lib only has t0..t${STEP_COUNT - 1}`);
-  }
-  return steps;
+  const program = parse(source, memoryBytes);
+  const bytes = program.flatMap((instruction) => instruction.bytes);
+  while (bytes.length < memoryBytes) bytes.push(0);
+  const byItem = new Map(cells.map((cell) => [cell.item, cell]));
+  const set = (list) => list.map((item) => {
+    const cell = byItem.get(item);
+    return cell ? { ...item, on: Boolean(bytes[cell.address] & (1 << cell.bit)) } : item;
+  });
+  const definitions = circuit.definitions?.map((definition) => ({ ...definition, components: set(definition.components) }));
+  return { circuit: { ...circuit, components: set(circuit.components), ...(definitions ? { definitions } : {}) }, program, bytes };
 }
 
-export function assemble(circuit, source) {
-  const program = parse(source);
-  const micro = microcode(program);
-  const components = circuit.components.filter((item) => !item.id.startsWith('p-'));
-  const wires = circuit.wires.filter((wire) =>
-    !wire.id.startsWith('pw-') && !wire.from.id.startsWith('p-') && !wire.to.id.startsWith('p-'));
-  for (const id of [BATTERY, STEPS, BUS, ...Object.values(SIGNALS).map((signal) => signal.id)]) {
-    if (!components.some((item) => item.id === id)) throw new Error(`circuit has no component ${id}`);
+export function listing(program, bytes) {
+  const lines = [];
+  let address = 0;
+  for (const instruction of program) {
+    instruction.bytes.forEach((byte, k) => {
+      lines.push(`[${String(address).padStart(2)}] ${byte.toString(2).padStart(8, '0')}  ${k === 0 ? instruction.text : ''}`.trimEnd());
+      address++;
+    });
   }
-  let next = 5000;
-  const component = (customId, x, y, label) => {
-    const id = `p-${next++}`;
-    components.push({ id, type: 'custom', x, y, label, on: false, energized: false, rotation: 0, customId });
-    return id;
-  };
-  const wire = (from, fromSide, to, toSide) => {
-    wires.push({ id: `pw-${next++}`, from: { id: from, side: fromSide }, to: { id: to, side: toSide }, energized: false });
-  };
-  const stepPort = (step) => `port-${step + 4}`; // steps lib: port-4 is t[0]
-
-  micro.forEach(({ step, signals, constant }, column) => {
-    const x = 1560 + column * 220;
-    let y = 720;
-    if (constant !== undefined) {
-      const id = component(RW8, x, y, `t${step}: ${constant} -> bus`);
-      wire(id, 'port-0', BATTERY, 'left');
-      wire(STEPS, stepPort(step), id, 'port-1');
-      for (let bit = 0; bit < 8; bit++) {
-        if (constant & (1 << bit)) wire(BATTERY, 'right', id, `port-${bit + 3}`); // a0..a7 = port-3..10
-      }
-      wire(id, 'group:output:b', BUS, 'group:input:bus');
-      y += 340;
-    }
-    for (const name of signals) {
-      const target = SIGNALS[name];
-      const id = component(RW1, x, y, `t${step}: ${name}`);
-      wire(id, 'port-0', BATTERY, 'left');
-      wire(STEPS, stepPort(step), id, 'port-1');
-      wire(BATTERY, 'right', id, 'port-3');
-      wire(id, 'port-2', target.id, target.side);
-      y += 140;
-    }
-  });
-  return { circuit: { ...circuit, components, wires }, micro };
+  for (; address < bytes.length; address++) lines.push(`[${String(address).padStart(2)}] 00000000  (halt)`);
+  if (address < ADDRESSES) lines.push(`[${String(address).padStart(2)}] 00000000  (past the memory: halt)`);
+  return lines.join('\n');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -171,11 +172,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(2);
   }
   try {
-    const { circuit, micro } = assemble(JSON.parse(readFileSync(circuitPath, 'utf8')), readFileSync(programPath, 'utf8'));
+    const { circuit, program, bytes } = assemble(JSON.parse(readFileSync(circuitPath, 'utf8')), readFileSync(programPath, 'utf8'));
     writeFileSync(outputPath, JSON.stringify(circuit, null, 2) + '\n');
-    for (const { step, signals, constant } of micro) {
-      console.log(`t${step}: ${constant !== undefined ? `${constant} -> bus, ` : ''}${signals.join(', ')}`);
-    }
+    console.log(listing(program, bytes));
     console.log(`wrote ${outputPath}`);
   } catch (error) {
     console.error(`asm: ${error.message}`);

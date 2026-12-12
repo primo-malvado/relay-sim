@@ -1412,17 +1412,6 @@
       "name": "rw control 8 bit",
       "components": [
         {
-          "id": "c-1",
-          "type": "custom",
-          "x": 417,
-          "y": 212,
-          "label": "8 bit ram",
-          "on": false,
-          "energized": false,
-          "rotation": 0,
-          "customId": "609ce3f2-deb5-4441-9397-f72f8a6a5bc7"
-        },
-        {
           "id": "c-953",
           "type": "input",
           "x": 472,
@@ -1724,18 +1713,6 @@
         }
       ],
       "wires": [
-        {
-          "id": "w-962",
-          "from": {
-            "id": "c-1",
-            "side": "port-1"
-          },
-          "to": {
-            "id": "c-961",
-            "side": "left"
-          },
-          "energized": false
-        },
         {
           "id": "w-967",
           "from": {

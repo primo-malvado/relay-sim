@@ -36,6 +36,22 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it('grows the drawing area to hold components past its default size, and zooms out to 20%', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    app.components = [{ id: 's', type: 'switch', x: 8360, y: 3210, label: 'S', on: false, energized: false }];
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.wires').getAttribute('viewBox')).toBe('0 0 9200 4200');
+    const zoomOut = fixture.nativeElement.querySelector('[aria-label="Reduzir zoom"]') as HTMLButtonElement;
+    for (let i = 0; i < 10; i++) {
+      zoomOut.click();
+      fixture.detectChanges();
+    }
+    expect(app.zoom).toBe(20);
+    expect((fixture.nativeElement.querySelector('.canvas-size') as HTMLElement).style.width).toBe('1840px');
+    fixture.destroy();
+  });
+
   it('fits components located far from the origin into view', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
@@ -101,6 +117,49 @@ describe('App', () => {
     ports: [{ id: 'port-0', name: 'In', direction: 'input' as const, endpoint: { id: 'input', side: 'right' } }],
   });
 
+  it('lights the 7-segment digit segments fed through its seg group', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    (fixture.nativeElement.querySelector('[aria-label="Add 7-segment digit"]') as HTMLButtonElement).click();
+    const digit = app.selectedComponent!;
+    expect(app.getPins(digit).map((pin) => pin.name)).toEqual(['seg [7]', 'V-']);
+    expect(app.arrayKind(digit)).toBeNull();
+    app.openArrayEditor('input');
+    app.arrayIndexes = '0, 1, 2, 3, 4, 5, 6';
+    app.addArrayComponent();
+    const outputs = app.selectedComponent!;
+    const segments = [0, 1, 2, 3, 4, 5, 6];
+    app.components.push(
+      { id: 'b', type: 'battery', x: 0, y: 0, label: 'B', on: false, energized: false },
+      ...segments.map((index) => ({
+        id: `s${index}`, type: 'switch' as const, x: 0, y: 0, label: `S${index}`, on: false, energized: false,
+      })),
+    );
+    app.wires = segments.flatMap((index) => [
+      { id: `power-${index}`, from: { id: 'b', side: 'right' }, to: { id: `s${index}`, side: 'left' }, energized: false },
+      { id: `signal-${index}`, from: { id: `s${index}`, side: 'right' }, to: { id: outputs.id, side: `input-port-${index}` }, energized: false },
+    ]);
+    app.wires.push({ id: 'return', from: { id: 'b', side: 'left' }, to: { id: digit.id, side: 'return' }, energized: false });
+    app.wires.push({ id: 'bus', from: { id: outputs.id, side: 'group:output:bus' }, to: { id: digit.id, side: 'group:input:seg' }, energized: false });
+    const label = (): string | null => {
+      (app as unknown as { changeDetector: { markForCheck(): void } }).changeDetector.markForCheck();
+      fixture.detectChanges();
+      return (fixture.nativeElement.querySelector('.seven-segment-digit') as SVGElement).getAttribute('aria-label');
+    };
+    expect(label()).toBe('Digit off');
+    app.runSimulation();
+    expect(label()).toBe('Digit off');
+    app.toggleSwitch(app.getComponent('s1')!);
+    app.toggleSwitch(app.getComponent('s2')!);
+    expect(label()).toBe('Segments bc lit');
+    expect(app.sevenSegmentLit(digit, 'b')).toBe(true);
+    expect(app.sevenSegmentLit(digit, 'a')).toBe(false);
+    app.runSimulation();
+    expect(label()).toBe('Digit off');
+    fixture.destroy();
+  });
+
   it('displays independent lamp array inputs with a shared return and restores them', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -150,6 +209,73 @@ describe('App', () => {
     loaded.runSimulation();
     expect(loaded.lampArrayIndicators(loadedLamps).map((lamp) => lamp.energized)).toEqual([false, false, false]);
     restored.destroy();
+    fixture.destroy();
+  });
+
+  it('changes the indexes of placed arrays, keeping the connections of the indexes that remain', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const eight = '0, 1, 2, 3, 4, 5, 6, 7';
+    app.openArrayEditor('lamp');
+    app.arrayIndexes = eight;
+    app.addArrayComponent();
+    const lamps = app.selectedComponent!;
+    app.openArrayEditor('input');
+    app.arrayIndexes = eight;
+    app.addArrayComponent();
+    const inputs = app.selectedComponent!;
+    app.components.push(
+      { id: 'b', type: 'battery', x: 0, y: 0, label: 'B', on: false, energized: false },
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({
+        id: `s${index}`, type: 'switch' as const, x: 0, y: 0, label: `S${index}`, on: index % 2 === 1, energized: false,
+      })),
+    );
+    app.wires = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((index) => [
+      { id: `power-${index}`, from: { id: 'b', side: 'right' }, to: { id: `s${index}`, side: 'left' }, energized: false },
+      { id: `signal-${index}`, from: { id: `s${index}`, side: 'right' }, to: { id: inputs.id, side: `input-port-${index}` }, energized: false },
+    ]);
+    app.wires.push(
+      { id: 'return', from: { id: 'b', side: 'left' }, to: { id: lamps.id, side: 'return' }, energized: false },
+      { id: 'bus', from: { id: inputs.id, side: 'group:output:bus' }, to: { id: lamps.id, side: 'group:input:bus' }, energized: false },
+    );
+
+    // the lamp array shrinks to 4 lamps: its return stays, the 8-member bus no longer fits it
+    app.selected = { kind: 'component', id: lamps.id };
+    (fixture.nativeElement.querySelector('[aria-label="Select"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const button = [...fixture.nativeElement.querySelectorAll('button')]
+      .find((element) => (element as HTMLElement).textContent?.trim() === 'Change indexes') as HTMLButtonElement;
+    button.click();
+    expect(app.arrayEditor).toBe('lamp');
+    expect(app.arrayIndexes).toBe(eight);
+    app.arrayIndexes = '0, 1, 2, 3';
+    app.addArrayComponent();
+    expect(app.arrayEditor).toBeNull();
+    expect(app.lampArrayIndicators(app.getComponent(lamps.id)!).map((lamp) => lamp.index)).toEqual([0, 1, 2, 3]);
+    expect(app.wires.map((wire) => wire.id)).toContain('return');
+    expect(app.wires.map((wire) => wire.id)).not.toContain('bus');
+
+    // the input array shrinks too: indexes 0..3 keep their switches
+    app.openArrayResize(app.getComponent(inputs.id)!);
+    expect(app.arrayIndexes).toBe(eight);
+    app.arrayIndexes = '0, 1, 2, 3';
+    app.addArrayComponent();
+    expect(app.wires.filter((wire) => wire.id.startsWith('signal-')).map((wire) => wire.id))
+      .toEqual(['signal-0', 'signal-1', 'signal-2', 'signal-3']);
+    app.setTool('wire');
+    app.handleTerminal(new MouseEvent('click'), app.getComponent(inputs.id)!, 'group:output:bus');
+    app.handleTerminal(new MouseEvent('click'), app.getComponent(lamps.id)!, 'group:input:bus');
+    app.runSimulation();
+    expect(app.lampArrayIndicators(app.getComponent(lamps.id)!).map((lamp) => lamp.energized)).toEqual([false, true, false, true]);
+    app.runSimulation();
+
+    // terminals are matched by index, not by position
+    app.openArrayResize(app.getComponent(inputs.id)!);
+    app.arrayIndexes = '2, 3, 4';
+    app.addArrayComponent();
+    expect(app.wires.filter((wire) => wire.id.startsWith('signal-')).map((wire) => [wire.id, wire.to.side]))
+      .toEqual([['signal-2', 'input-port-0'], ['signal-3', 'input-port-1']]);
     fixture.destroy();
   });
 
@@ -935,6 +1061,12 @@ describe('App', () => {
     fixture.detectChanges();
     expect(app.selectedComponent?.type).toBe('custom');
     expect(fixture.nativeElement.querySelector('.inspector-body')?.textContent).toContain('Edit definition');
+    first.label = 'Left counter';
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.selected-title')?.textContent).toBe('Counter');
+    expect(fixture.nativeElement.querySelector('.inspector-body')?.textContent).not.toContain('Custom component');
+    first.label = 'Counter';
+    fixture.detectChanges();
     const editButton = [...fixture.nativeElement.querySelectorAll('button')]
       .find((button) => (button as HTMLButtonElement).textContent?.trim() === 'Edit definition') as HTMLButtonElement;
     editButton.click();
@@ -1720,6 +1852,36 @@ describe('App', () => {
     expect(second.energized).toBe(false);
   });
 
+  it('catches up relays in cascade in simulated time when the page is late, drawing once', () => {
+    vi.useFakeTimers();
+    const { app, switchItem, relay } = timedRelayCircuit();
+    const second = { id: 'r2', type: 'relay_spdt' as const, x: 0, y: 0, label: 'R2', on: false, energized: false };
+    app.components.push(second);
+    app.wires.push(
+      { id: 'w7', from: { id: 'r', side: 'NO' }, to: { id: 'r2', side: 'A1' }, energized: false },
+      { id: 'w8', from: { id: 'r2', side: 'A2' }, to: { id: 'b', side: 'left' }, energized: false },
+    );
+    let now = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const draw = vi.spyOn((app as unknown as { changeDetector: { markForCheck(): void } }).changeDetector, 'markForCheck');
+    app.runSimulation();
+    app.toggleSwitch(switchItem);
+    // a long redraw: the first relay's timer only runs 100 ms later
+    now += 100;
+    draw.mockClear();
+    vi.advanceTimersByTime(20);
+    // R switched at 20 ms and R2, which R powers, at 40 ms: both already happened
+    expect([relay.energized, second.energized]).toEqual([true, true]);
+    expect(draw).toHaveBeenCalledTimes(1);
+    // the release is timed from the instant simulated last, not from when the page caught up
+    app.toggleSwitch(switchItem);
+    vi.advanceTimersByTime(10);
+    expect([relay.energized, second.energized]).toEqual([false, true]);
+    vi.advanceTimersByTime(10);
+    expect(second.energized).toBe(false);
+    clock.mockRestore();
+  });
+
   it('applies simultaneous transitions before reevaluating contacts', () => {
     vi.useFakeTimers();
     const { app, switchItem, relay } = timedRelayCircuit();
@@ -1913,18 +2075,63 @@ describe('App', () => {
     examplesButton.click();
     fixture.detectChanges();
     const entries = [...fixture.nativeElement.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim());
-    expect(entries).toEqual(['Logic gates', 'Full adder', 'ALU 74181', 'Latch memory', 'Counter', 'Soma completa']);
+    expect(entries).toEqual(['Logic gates', 'Full adder', 'ALU 74181', 'Latch memory', 'Counter', 'Program ASM']);
   });
 
-  it('loads the soma completa example with the assembled program and clock halt', async () => {
+  it('loads the program-asm example with its byte memory, program counter, control unit and display', async () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
-    await app.fetchExample('soma-completo.json');
+    await app.fetchExample('program-asm.json');
     const labels = app.components.map((item) => item.label);
-    expect(labels).toContain('HALT');
-    expect(labels).toContain('t6: alu->bus');
-    expect(labels).toContain('t2: 7 -> bus');
-    expect(labels).not.toContain('~s0');
+    expect(labels).toEqual(expect.arrayContaining(['program counter', 'control unit', 'display C', 'D', 'D bus control', 'C = 0']));
+    for (const inside of ['PC', 'PC+1', 'PC incrementer', 'IR', 'memory -> IR', 'dobledabble c', '7-segment-decoder-lib']) expect(labels).not.toContain(inside);
+    // the PC and its incrementer
+    const counter = app.components.find((item) => item.label === 'program counter');
+    expect(counter?.custom?.components.filter((item) => item.type === 'custom').map((item) => item.label).sort()).toEqual(['PC', 'PC incrementer']);
+    expect(app.getPins(counter!).map((pin) => pin.name)).toEqual(['v-', 'v+', 'PC [5]', 'reset PC', 'a [5]', 'inc [5]']);
+    // the hand-drawn display of C
+    const display = app.components.find((item) => item.label === 'display C');
+    expect(display?.custom?.components.filter((item) => item.type === 'custom')).toHaveLength(5);
+    expect(app.getPins(display!).map((pin) => pin.name)).toEqual(['v-', 'v+', 'C [8]', 'hundreds [7]', 'tens [7]', 'units [7]']);
+    // its three digits are on the circuit, fed from its outputs
+    const digits = app.components.filter((item) => item.custom?.sevenSegment);
+    expect(digits).toHaveLength(3);
+    for (const [k, output] of ['hundreds', 'tens', 'units'].entries()) {
+      expect(app.wires.some((wire) => [wire.from, wire.to].some((end) => end.id === display!.id && end.side === `group:output:${output}`)
+        && [wire.from, wire.to].some((end) => end.id === digits.sort((a, b) => a.x - b.x)[k].id))).toBe(true);
+    }
+    expect(labels).not.toContain('m');
+    // the byte switches and the muxes are inside the memory component
+    const component = app.components.find((item) => item.label === 'memory 32 bytes');
+    const inside = component?.custom?.components ?? [];
+    const memory = inside.filter((item) => item.type === 'switch' && /^\[\d+\] b[0-7]$/.test(item.label));
+    expect(memory).toHaveLength(256);
+    expect(inside.map((item) => item.label)).toEqual(expect.arrayContaining(['mux b0', 'mux b7']));
+    expect(app.getPins(component!).map((pin) => pin.name)).toEqual(
+      ['v-', 'v+', 'a [5]', 'd [8]']);
+    // the steps, the HALT relay, the IR, PC+1, the decoder, the ALU function, the flag registers and the microcode are inside
+    // the control unit
+    const unit = app.components.find((item) => item.label === 'control unit');
+    const parts = unit?.custom?.components ?? [];
+    expect(parts.map((item) => item.label)).toEqual(expect.arrayContaining(['steps lib', 'HALT', 'clock gate', 'IR', 'memory -> IR', 'PC+1', 'instruction decoder',
+      'ALU function', 'carry', 'carry out', 'zero', 'microcode']));
+    expect(parts.filter((item) => item.type === 'custom').map((item) => item.label)).not.toContain('C = 0');
+    // the zero detector stays next to register C: the control unit gets only its one bit
+    const detector = app.components.find((item) => item.label === 'C = 0');
+    expect(app.getPins(detector!).map((pin) => pin.name)).toEqual(['v-', 'v+', 'd [8]', 'zero']);
+    expect(app.getPins(unit!).map((pin) => pin.name)).toEqual(['v-', 'v+', 'clock', 'memory [8]', 'inc [5]',
+      'C = 0', 'alu carry out', 'PC [5]', 'reset PC', 'memory -> bus', 'reset [4]', 'bus [4]', 'a -> alu', 'b -> alu',
+      'alu -> bus', 's [4]', 'm', 'carry in', 't [11]']);
+    expect(app.components.filter((item) => item.type !== 'custom').map((item) => item.type).sort()).toEqual(['battery', 'clock']);
+    // no loose lamps: the values are on the displays
+    expect(app.components.filter((item) => item.type === 'lamp')).toEqual([]);
+    // the microcode gates live inside the "microcode" component
+    const microcode = parts.find((item) => item.label === 'microcode');
+    const gates = (microcode?.custom?.components ?? []).filter((item) => item.type === 'custom');
+    expect(gates.map((item) => item.label)).toEqual(expect.arrayContaining(['t1: reset IR', 't2: PC+1.0 <- inc']));
+    expect(labels.some((label) => /^t\d+:/.test(label))).toBe(false);
+    // the program in the switches is the user's to change (npm run asm)
+    expect(memory.some((item) => item.on)).toBe(true);
   });
 
   it('organizes the example into input, circuit and output columns without changing connections', async () => {
@@ -1946,7 +2153,7 @@ describe('App', () => {
 
     const rectangles = app.components.map((item) => {
       const width = item.type === 'relay_spdt' ? 176 : 136;
-      const height = item.type === 'relay_spdt' ? 142 : 94;
+      const height = item.type === 'relay_spdt' ? 148 : 94;
       const rotated = (item.rotation ?? 0) % 180 !== 0;
       const visualWidth = (rotated ? height : width) / 2;
       const visualHeight = (rotated ? width : height) / 2;
@@ -1983,7 +2190,7 @@ describe('App', () => {
     app.arrangeComponents();
 
     expect(Object.fromEntries(app.components.filter((item) => item.type === 'relay_spdt')
-      .map((item) => [item.label, item.rotation]))).toEqual({ R1: 90, R2: 180, R3: 0, R4: 180, R5: 180 });
+      .map((item) => [item.label, item.rotation]))).toEqual({ R1: 0, R2: 180, R3: 0, R4: 180, R5: 180 });
     expect(JSON.stringify(app.wires)).toBe(wires);
   });
 
@@ -2095,7 +2302,7 @@ describe('App', () => {
     for (const [index, item] of app.components.entries()) {
       const bounds = (component: typeof item) => {
         const width = component.type === 'relay_spdt' ? 176 : 136;
-        const height = component.type === 'relay_spdt' ? 142 : 94;
+        const height = component.type === 'relay_spdt' ? 148 : 94;
         const rotated = (component.rotation ?? 0) % 180 !== 0;
         return { x: component.x + width / 2, y: component.y + height / 2,
           width: (rotated ? height : width) / 2, height: (rotated ? width : height) / 2 };
@@ -2261,16 +2468,18 @@ describe('App', () => {
     const endpoints = JSON.stringify(app.wires.map((wire) => [wire.from, wire.to]));
     fixture.detectChanges();
 
-    expect(app.getPins(relay).find((pin) => pin.side === 'A1')?.x).toBe(176);
-    expect(app.getPins(relay).find((pin) => pin.side === 'A2')?.x).toBe(0);
-    expect(app.wirePath(app.wires[1]).endsWith('532 294.5')).toBe(true);
-    expect(fixture.nativeElement.querySelector('[data-id="r"] [data-side="A1"]').style.left).toBe('176px');
+    // A1 and A2 are the top-left and bottom-left holes; the switch is above, the battery below.
+    expect(app.getPins(relay).find((pin) => pin.side === 'A1')?.y).toBe(26);
+    expect(app.getPins(relay).find((pin) => pin.side === 'A2')?.y).toBe(133);
+    expect(app.wirePath(app.wires[1]).endsWith('458.5 250')).toBe(true);
+    expect(fixture.nativeElement.querySelector('[data-id="r"] [data-side="A1"]').style.top).toBe('26px');
     expect(fixture.nativeElement.querySelector('[data-wire-id="return"]').style.left).toBe('-25px');
 
-    app.components[1].x = 100;
-    expect(app.getPins(relay).find((pin) => pin.side === 'A1')?.x).toBe(0);
-    expect(app.getPins(relay).find((pin) => pin.side === 'A2')?.x).toBe(176);
-    expect(app.wirePath(app.wires[1]).endsWith('444 294.5')).toBe(true);
+    app.components[1].y = 700;
+    app.components[0].y = 0;
+    expect(app.getPins(relay).find((pin) => pin.side === 'A1')?.y).toBe(133);
+    expect(app.getPins(relay).find((pin) => pin.side === 'A2')?.y).toBe(26);
+    expect(app.wirePath(app.wires[1]).endsWith('458.5 303.5')).toBe(true);
     expect(JSON.stringify(app.wires.map((wire) => [wire.from, wire.to]))).toBe(endpoints);
 
     app.runSimulation();
@@ -2288,11 +2497,11 @@ describe('App', () => {
     ];
     app.wires = [{ id: 'w', from: { id: 's', side: 'left' }, to: { id: 'r', side: 'A1' }, energized: false }];
 
-    expect(app.getPins(app.components[0]).find((pin) => pin.side === 'A1')?.x).toBe(176);
-    expect(app.wirePath(app.wires[0]).endsWith('464.5 315')).toBe(true);
-    app.components[1].y = 50;
-    expect(app.getPins(app.components[0]).find((pin) => pin.side === 'A1')?.x).toBe(0);
-    expect(app.wirePath(app.wires[0]).endsWith('464.5 227')).toBe(true);
+    // At 90 degrees the top coil hole is on the right of the drawing, the bottom one on the left.
+    app.components[1].x = 800;
+    expect(app.getPins(app.components[0]).find((pin) => pin.side === 'A1')?.y).toBe(26);
+    app.components[1].x = 100;
+    expect(app.getPins(app.components[0]).find((pin) => pin.side === 'A1')?.y).toBe(133);
   });
 
   it('lets each relay pin label be edited and saves the values', () => {
@@ -2374,9 +2583,9 @@ describe('App', () => {
       { id: 'w3', from: { id: 's3', side: 'right' }, to: { id: 'r', side: 'A2' }, energized: false },
     ];
 
-    expect(app.wirePath(app.wires[0]).endsWith('532 294.5')).toBe(true);
-    expect(app.wirePath(app.wires[1]).endsWith('532 294.5')).toBe(true);
-    expect(app.wirePath(app.wires[2]).endsWith('444 294.5')).toBe(true);
+    const end = (path: string) => path.split(' ').slice(-2).join(' ');
+    expect(end(app.wirePath(app.wires[0]))).toBe(end(app.wirePath(app.wires[1])));
+    expect(end(app.wirePath(app.wires[2]))).not.toBe(end(app.wirePath(app.wires[0])));
     expect(app.wires.map((wire) => wire.to.side)).toEqual(['A1', 'A1', 'A2']);
   });
 
@@ -2384,13 +2593,70 @@ describe('App', () => {
     const app = TestBed.createComponent(App).componentInstance;
     app.components = [
       { id: 'r1', type: 'relay_spdt', x: 200, y: 200, label: 'R1', on: false, energized: false },
-      { id: 'r2', type: 'relay_spdt', x: 600, y: 200, label: 'R2', on: false, energized: false },
+      { id: 'r2', type: 'relay_spdt', x: 200, y: 600, label: 'R2', on: false, energized: false },
     ];
     app.wires = [{ id: 'w', from: { id: 'r1', side: 'A1' }, to: { id: 'r2', side: 'A1' }, energized: false }];
 
-    expect(app.getPins(app.components[0]).find((pin) => pin.side === 'A1')?.x).toBe(176);
-    expect(app.getPins(app.components[1]).find((pin) => pin.side === 'A1')?.x).toBe(0);
-    expect(app.wirePath(app.wires[0])).toMatch(/^M 332 294\.5 C .* 644 294\.5$/);
+    expect(app.getPins(app.components[0]).find((pin) => pin.side === 'A1')?.y).toBe(133);
+    expect(app.getPins(app.components[1]).find((pin) => pin.side === 'A1')?.y).toBe(26);
+    expect(app.wirePath(app.wires[0])).toMatch(/^M 258\.5 303\.5 L .* 258\.5 650$/);
+  });
+
+  it('places the relay pins at the SRD footprint holes, seen from above', () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    const relay = { id: 'r', type: 'relay_spdt' as const, x: 0, y: 0, label: 'R', on: false, energized: false };
+    app.components = [relay];
+    const pin = (side: string) => app.getPins(relay).find((entry) => entry.side === side)!;
+
+    expect(pin('A1').x).toBe(pin('A2').x);
+    expect(pin('COM').x).toBeLessThan(pin('A1').x);
+    expect(pin('A1').y).toBeLessThan(pin('COM').y);
+    expect(pin('COM').y).toBeLessThan(pin('A2').y);
+    expect(pin('NC').x).toBeGreaterThan(88);
+    expect(pin('NC').y).toBeLessThan(pin('COM').y);
+    expect(pin('NO').x).toBeGreaterThan(88);
+    expect(pin('NO').y).toBeGreaterThan(pin('COM').y);
+    expect(app.componentSize(relay)).toEqual({ width: 176, height: 148 });
+  });
+
+  it('draws the COM blade to NC while off and to NO while energized', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    vi.useFakeTimers();
+    app.components = [
+      { id: 'b', type: 'battery', x: 30, y: 400, label: 'B', on: false, energized: false },
+      { id: 's', type: 'switch', x: 30, y: 100, label: 'S', on: false, energized: false },
+      { id: 'r', type: 'relay_spdt', x: 300, y: 100, label: 'R', on: false, energized: false },
+    ];
+    app.wires = [
+      { id: 'w1', from: { id: 'b', side: 'right' }, to: { id: 's', side: 'left' }, energized: false },
+      { id: 'w2', from: { id: 's', side: 'right' }, to: { id: 'r', side: 'A1' }, energized: false },
+      { id: 'w3', from: { id: 'b', side: 'left' }, to: { id: 'r', side: 'A2' }, energized: false },
+    ];
+    fixture.detectChanges();
+    const blade = () => fixture.nativeElement.querySelector('[data-id="r"] .component-symbol path').getAttribute('d') as string;
+
+    expect(blade()).toMatch(/^M12 69H109L139 15$/);
+    app.runSimulation();
+    app.toggleSwitch(app.components[1]);
+    vi.advanceTimersByTime(20);
+    expect(app.components[2].energized).toBe(true);
+    fixture.detectChanges();
+    expect(blade()).toMatch(/^M12 69H109L139 123$/);
+  });
+
+  it('routes relay wires from the hole out through the near side edge', () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    app.components = [
+      { id: 'r', type: 'relay_spdt', x: 400, y: 200, label: 'R', on: false, energized: false },
+      { id: 'l', type: 'lamp', x: 100, y: 400, label: 'L', on: false, energized: false },
+    ];
+    app.wires = [{ id: 'w', from: { id: 'r', side: 'COM' }, to: { id: 'l', side: 'right' }, energized: false }];
+
+    // COM hole (12, 79) at half scale is (450, 276.5); the left edge of the card is x = 444.
+    const path = app.wirePath(app.wires[0]);
+    expect(path).toMatch(/^M 450 276\.5 L 444 276\.5 /);
+    expect(app.wireBlocked(app.wires[0])).toBe(false);
   });
 
   it('draws curved wires ending at the relay terminal coordinates', async () => {
@@ -2408,7 +2674,7 @@ describe('App', () => {
     if (!outputPin || !lampPin) throw new Error('The relay and lamp terminals must be defined.');
     const path = app.wirePath(outputWire);
     expect(path).toContain(' C ');
-    expect(path.startsWith(`M ${relay.x + 132} ${relay.y + 81.5}`)).toBe(true);
+    expect(path.startsWith(`M ${relay.x + 126} ${relay.y + 71.5}`)).toBe(true);
     expect(path.endsWith(`${lamp.x + 34} ${lamp.y + 52.5}`)).toBe(true);
   });
 
@@ -2475,6 +2741,49 @@ describe('App', () => {
     expect(markers[0].style.left).not.toBe(markers[1].style.left);
     expect(fixture.nativeElement.querySelectorAll('.wire-path').length).toBe(1);
     expect(app.powerConnection(app.wires[2])).toBeUndefined();
+  });
+
+  it('hides wires to V- and V+ inputs and shows their polarity at each end instead', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    app.addSevenSegment();
+    const first = app.selectedComponent!;
+    app.addSevenSegment();
+    const second = app.selectedComponent!;
+    app.components.push(
+      { id: 'r', type: 'relay_spdt', x: 600, y: 300, label: 'R', on: false, energized: false },
+      { id: 's', type: 'switch', x: 600, y: 600, label: 'S', on: false, energized: false },
+    );
+    app.wires = [
+      { id: 'chain', from: { id: first.id, side: 'return' }, to: { id: second.id, side: 'return' }, energized: false },
+      { id: 'coil', from: { id: 'r', side: 'A1' }, to: { id: first.id, side: 'return' }, energized: false },
+      { id: 'segment', from: { id: 's', side: 'right' }, to: { id: first.id, side: 'input-port-0' }, energized: false },
+    ];
+    (app as unknown as { changeDetector: { markForCheck(): void } }).changeDetector.markForCheck();
+    fixture.detectChanges();
+
+    expect(app.wires.map((wire) => app.hiddenConnection(wire))).toEqual([true, true, false]);
+    expect(app.powerConnections(first, 'return').map((connection) => connection.polarity)).toEqual(['-', '-']);
+    expect(app.powerConnections(second, 'return').map((connection) => connection.wire.id)).toEqual(['chain']);
+    expect(app.powerConnections(app.getComponent('r')!, 'A1').map((connection) => connection.polarity)).toEqual(['-']);
+    const markers = fixture.nativeElement.querySelectorAll('[data-id="r"] .power-marker') as NodeListOf<HTMLButtonElement>;
+    expect([...markers].map((marker) => marker.textContent?.trim())).toEqual(['-']);
+    expect(fixture.nativeElement.querySelectorAll('.wire-path').length).toBe(1);
+
+    // an Input marker named V+ (as in a circuit made into a component) is a supply too
+    app.components.push({ id: 'vp', type: 'input', x: 100, y: 600, label: 'V+', on: false, energized: false });
+    app.wires = [...app.wires,
+      { id: 'plus', from: { id: 'vp', side: 'right' }, to: { id: 'r', side: 'COM' }, energized: false },
+      { id: 'plus2', from: { id: 'vp', side: 'right' }, to: { id: 'r', side: 'A2' }, energized: false },
+    ];
+    (app as unknown as { changeDetector: { markForCheck(): void } }).changeDetector.markForCheck();
+    fixture.detectChanges();
+    expect(app.wires.map((wire) => app.hiddenConnection(wire))).toEqual([true, true, false, true, true]);
+    expect(app.powerConnections(app.getComponent('r')!, 'COM').map((connection) => connection.polarity)).toEqual(['+']);
+    expect(app.powerConnections(app.getComponent('vp')!, 'right')).toEqual([]);
+    expect(app.inputConnections(app.getComponent('r')!, 'COM')).toEqual([]);
+    expect(fixture.nativeElement.querySelectorAll('.wire-path').length).toBe(1);
   });
 
   it('shows a battery-connected input name at each destination without changing the circuit', () => {

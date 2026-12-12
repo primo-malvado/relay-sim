@@ -27,7 +27,7 @@
           <button role="menuitem" (click)="examplesOpen = false; fetchExample('alu-74181.json')">ALU 74181</button>
           <button role="menuitem" (click)="examplesOpen = false; fetchExample('latch-memory.json')">Latch memory</button>
           <button role="menuitem" (click)="examplesOpen = false; fetchExample('counter.json')">Counter</button>
-          <button role="menuitem" (click)="examplesOpen = false; fetchExample('soma-completo.json')">Soma completa</button>
+          <button role="menuitem" (click)="examplesOpen = false; fetchExample('program-asm.json')">Program ASM</button>
         </div>
       }
       <button (click)="showHelp()">Help</button>
@@ -89,6 +89,10 @@
         <button class="component-option" aria-label="Add Lamp array" [disabled]="running" (click)="openArrayEditor('lamp')">
           <span class="component-icon" [innerHTML]="symbols.lamp"></span>
           <span>Lamp array</span>
+        </button>
+        <button class="component-option" aria-label="Add 7-segment digit" [disabled]="running" (click)="addSevenSegment()">
+          <span class="component-icon" [innerHTML]="symbols.lamp"></span>
+          <span>7-seg digit</span>
         </button>
       </div>
       <div class="section-label">Custom components</div>
@@ -209,7 +213,7 @@
             }
           </svg>
           @for (item of components; track item.id) {
-            <div class="component" [class.relay-spdt]="item.type === 'relay_spdt'" [class.custom-component]="item.type === 'custom'" [class.lamp-array]="item.custom?.lampArray"
+            <div class="component" [class.relay-spdt]="item.type === 'relay_spdt'" [class.custom-component]="item.type === 'custom'" [class.lamp-array]="item.custom?.lampArray" [class.seven-segment]="item.custom?.sevenSegment"
               [class.selected]="isSelected('component', item.id)" [class.energized]="item.energized"
               [class.switch-on]="(item.type === 'switch' || item.type === 'push_button_no' || item.type === 'push_button_nc' || item.type === 'clock') && item.on"
               [class.lamp-on]="item.type === 'lamp' && item.energized"
@@ -234,7 +238,17 @@
                 } @else {
                   <div class="component-label">{{ item.label }} @if (item.energized) { <em>· active</em> }</div>
                 }
-                @if (item.custom?.lampArray) {
+                @if (item.custom?.sevenSegment) {
+                  <svg class="seven-segment-digit" viewBox="0 0 60 100" role="img" [attr.aria-label]="sevenSegmentLabel(item)">
+                    <polygon [class.on]="sevenSegmentLit(item, 'a')" points="12,6 48,6 42,12 18,12"/>
+                    <polygon [class.on]="sevenSegmentLit(item, 'b')" points="50,8 50,47 44,42 44,14"/>
+                    <polygon [class.on]="sevenSegmentLit(item, 'c')" points="50,53 50,92 44,86 44,58"/>
+                    <polygon [class.on]="sevenSegmentLit(item, 'd')" points="12,94 48,94 42,88 18,88"/>
+                    <polygon [class.on]="sevenSegmentLit(item, 'e')" points="10,53 10,92 16,86 16,58"/>
+                    <polygon [class.on]="sevenSegmentLit(item, 'f')" points="10,8 10,47 16,42 16,14"/>
+                    <polygon [class.on]="sevenSegmentLit(item, 'g')" points="13,50 18,46 42,46 47,50 42,54 18,54"/>
+                  </svg>
+                } @else if (item.custom?.lampArray) {
                   <div class="lamp-array-lights">
                     @for (lamp of lampArrayIndicators(item); track lamp.index) {
                       <div class="lamp-array-light" [class.on]="lamp.energized"
@@ -260,7 +274,7 @@
                 }
                 @for (connection of powerConnections(item, pin.side); track connection.wire.id; let index = $index) {
                   <button class="power-marker" [class.selected]="isSelected('wire', connection.wire.id)"
-                    [style.left.px]="pin.x + (pin.x === 0 ? -1 : 1) * (25 + index * 24)"
+                    [style.left.px]="pinEdgeX(item, pin) + (pinOnLeft(item, pin) ? -1 : 1) * (25 + index * 24)"
                     [style.top.px]="pin.y" [style.transform]="'translate(-50%, -50%) rotate(' + -(item.rotation ?? 0) + 'deg)'"
                     [attr.data-wire-id]="connection.wire.id"
                     [attr.aria-label]="'Connection to the ' + (connection.polarity === '+' ? 'positive' : 'negative') + ' of ' + connection.source.label + ' at terminal ' + pin.name + ' of ' + item.label"
@@ -269,11 +283,11 @@
                 @if (inputConnections(item, pin.side); as connections) {
                   @if (connections.length) {
                     <div class="input-marker-group"
-                      [style.left.px]="pin.x + (pin.x === 0 ? -1 : 1) * (18 + powerConnections(item, pin.side).length * 24)"
+                      [style.left.px]="pinEdgeX(item, pin) + (pinOnLeft(item, pin) ? -1 : 1) * (18 + powerConnections(item, pin.side).length * 24)"
                       [style.top.px]="pin.y"
-                      [style.flex-direction]="pin.x === 0 ? 'row-reverse' : 'row'"
-                      [style.transform-origin]="pin.x === 0 ? 'right center' : 'left center'"
-                      [style.transform]="'translate(' + (pin.x === 0 ? '-100%' : '0') + ', -50%) rotate(' + -(item.rotation ?? 0) + 'deg)'">
+                      [style.flex-direction]="pinOnLeft(item, pin) ? 'row-reverse' : 'row'"
+                      [style.transform-origin]="pinOnLeft(item, pin) ? 'right center' : 'left center'"
+                      [style.transform]="'translate(' + (pinOnLeft(item, pin) ? '-100%' : '0') + ', -50%) rotate(' + -(item.rotation ?? 0) + 'deg)'">
                       @for (connection of connections; track connection.wire.id) {
                         <button class="power-marker input-connection-marker" [class.selected]="isSelected('wire', connection.wire.id)"
                           [attr.data-wire-id]="connection.wire.id"
@@ -288,7 +302,7 @@
                     [class.right-label]="pin.align === 'right-label'" [style.left.px]="pin.labelX"
                     [style.top.px]="pin.labelY" [attr.data-pin-label]="pin.side"
                     [attr.aria-label]="'Relay terminal ' + pin.side + ' label'" maxlength="32"
-                    [class.pin-label-outside-left]="pin.x === 0" [size]="pinLabel(item, pin).length || 2"
+                    [class.pin-label-outside-left]="pinOnLeft(item, pin)" [size]="pinLabel(item, pin).length || 2"
                     [value]="pinLabel(item, pin)"
                     (pointerdown)="$event.stopPropagation()"
                     (input)="updatePinLabel($event, item, pin.side)">
@@ -317,7 +331,7 @@
         @if (selectedComponent; as item) {
           <div class="selected-type">
             <div class="selected-icon" [innerHTML]="symbols[item.type]"></div>
-            <div><div class="selected-title">{{ definitions[item.type].name }}</div><div class="selected-subtitle">{{ item.id.toUpperCase() }}</div></div>
+            <div><div class="selected-title">{{ typeName(item) }}</div><div class="selected-subtitle">{{ item.id.toUpperCase() }}</div></div>
           </div>
         } @else if (selectedWire) {
           <div class="selected-type">
@@ -336,7 +350,7 @@
             (input)="updateComponentName($event, item)">
           <div class="property-section">
             <h3>Specifications</h3>
-            <div class="property-row"><span>Type</span><strong>{{ definitions[item.type].name }}</strong></div>
+            <div class="property-row"><span>Type</span><strong>{{ typeName(item) }}</strong></div>
             <div class="property-row"><span>Position</span><strong>{{ item.x }}, {{ item.y }}</strong></div>
             <div class="property-row"><span>Rotation</span><strong>{{ item.rotation ?? 0 }}° · R key</strong></div>
             <div class="property-row"><span>State</span><strong>{{ item.energized ? 'Energized' : (item.type === 'switch' || item.type === 'clock') && item.on ? 'Closed' : 'De-energized' }}</strong></div>
@@ -378,6 +392,10 @@
           }
           @if (item.type === 'custom') {
             <div class="property-section">
+              @if (arrayKind(item)) {
+                <button class="state-button" [disabled]="running"
+                  (click)="openArrayResize(item)">Change indexes</button>
+              }
               <button class="state-button" [disabled]="running"
                 (click)="editCustomDefinition(item)">Edit definition</button>
             </div>
@@ -419,12 +437,15 @@
   <div class="modal-backdrop">
     <section class="custom-editor" role="dialog" aria-modal="true" aria-labelledby="array-editor-title">
       <h2 id="array-editor-title">{{ direction === 'input' ? 'Input array' : direction === 'output' ? 'Output array' : 'Lamp array' }}</h2>
-      <p>Enter the indexes for the individual terminals. They must match the indexes of the group you connect to.</p>
+      <p>Enter the indexes for the individual terminals; their number is the size of the array. They must match the indexes of the group you connect to.</p>
+      @if (arrayResizing) {
+        <p>Connections to indexes that remain are kept; connections to removed indexes are deleted.</p>
+      }
       <label class="field-label" for="array-indexes">Indexes (2–32, comma-separated)</label>
       <input id="array-indexes" class="text-input" [value]="arrayIndexes" (input)="updateArrayIndexes($event)">
       <div class="custom-editor-actions array-editor-actions">
-        <button type="button" class="state-button" (click)="arrayEditor = null">Cancel</button>
-        <button type="button" class="state-button" (click)="addArrayComponent()">Add array</button>
+        <button type="button" class="state-button" (click)="closeArrayEditor()">Cancel</button>
+        <button type="button" class="state-button" (click)="addArrayComponent()">{{ arrayResizing ? 'Apply' : 'Add array' }}</button>
       </div>
     </section>
   </div>
@@ -463,7 +484,7 @@
         @for (item of components; track item.id) {
           <div class="custom-editor-item">
             <label><input type="checkbox" [checked]="customSelection.has(item.id)"
-              (change)="setCustomSelection(item.id, $event)"> {{ item.label }} · {{ definitions[item.type].name }} ({{ item.id }})</label>
+              (change)="setCustomSelection(item.id, $event)"> {{ item.label }} · {{ typeName(item) }} ({{ item.id }})</label>
             @if (customSelection.has(item.id) && arrayGroupDescription(item); as description) {
               <div class="marker-help">{{ description }}</div>
             }

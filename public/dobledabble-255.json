@@ -1,0 +1,1705 @@
+{
+  "version": 2,
+  "name": "dobledabble-255",
+  "relayDelayMultiplier": 1,
+  "components": [
+    {
+      "id": "c-29",
+      "type": "custom",
+      "x": 832,
+      "y": 852,
+      "label": "c6",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "customId": "dd53fb4d-72d1-489c-98cd-fec1b553fa8a"
+    },
+    {
+      "id": "c-30",
+      "type": "custom",
+      "x": 940,
+      "y": 667,
+      "label": "c5",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "customId": "dd53fb4d-72d1-489c-98cd-fec1b553fa8a"
+    },
+    {
+      "id": "c-31",
+      "type": "custom",
+      "x": 1043,
+      "y": 848,
+      "label": "c7",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "customId": "dd53fb4d-72d1-489c-98cd-fec1b553fa8a"
+    },
+    {
+      "id": "c-32",
+      "type": "custom",
+      "x": 720,
+      "y": 687,
+      "label": "c4",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "customId": "dd53fb4d-72d1-489c-98cd-fec1b553fa8a"
+    },
+    {
+      "id": "c-33",
+      "type": "custom",
+      "x": 807,
+      "y": 459,
+      "label": "c3",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "customId": "dd53fb4d-72d1-489c-98cd-fec1b553fa8a"
+    },
+    {
+      "id": "c-34",
+      "type": "custom",
+      "x": 685,
+      "y": 329,
+      "label": "c2",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "customId": "dd53fb4d-72d1-489c-98cd-fec1b553fa8a"
+    },
+    {
+      "id": "c-35",
+      "type": "custom",
+      "x": 512,
+      "y": 220,
+      "label": "c1",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "customId": "dd53fb4d-72d1-489c-98cd-fec1b553fa8a"
+    },
+    {
+      "id": "c-36",
+      "type": "switch",
+      "x": 1049,
+      "y": 40,
+      "label": "1",
+      "on": true,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-37",
+      "type": "switch",
+      "x": 615,
+      "y": 40,
+      "label": "64",
+      "on": false,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-38",
+      "type": "switch",
+      "x": 681,
+      "y": 40,
+      "label": "32",
+      "on": true,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-39",
+      "type": "switch",
+      "x": 751,
+      "y": 41,
+      "label": "16",
+      "on": true,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-40",
+      "type": "switch",
+      "x": 811,
+      "y": 40,
+      "label": "8",
+      "on": false,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-41",
+      "type": "switch",
+      "x": 889,
+      "y": 40,
+      "label": "4",
+      "on": false,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-42",
+      "type": "switch",
+      "x": 961,
+      "y": 40,
+      "label": "2",
+      "on": true,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-43",
+      "type": "switch",
+      "x": 550,
+      "y": 43,
+      "label": "128",
+      "on": true,
+      "energized": false,
+      "rotation": 90
+    },
+    {
+      "id": "c-44",
+      "type": "input",
+      "x": 556,
+      "y": 132,
+      "label": "b7",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "b",
+      "groupIndex": 7
+    },
+    {
+      "id": "c-45",
+      "type": "input",
+      "x": 618,
+      "y": 129,
+      "label": "b6",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "b",
+      "groupIndex": 6
+    },
+    {
+      "id": "c-46",
+      "type": "input",
+      "x": 686,
+      "y": 131,
+      "label": "b5",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "b",
+      "groupIndex": 5
+    },
+    {
+      "id": "c-47",
+      "type": "input",
+      "x": 753,
+      "y": 130,
+      "label": "b4",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "b",
+      "groupIndex": 4
+    },
+    {
+      "id": "c-48",
+      "type": "input",
+      "x": 815,
+      "y": 125,
+      "label": "b3",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "b",
+      "groupIndex": 3
+    },
+    {
+      "id": "c-49",
+      "type": "input",
+      "x": 889,
+      "y": 127,
+      "label": "b2",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "b",
+      "groupIndex": 2
+    },
+    {
+      "id": "c-50",
+      "type": "input",
+      "x": 967,
+      "y": 128,
+      "label": "b1",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "b",
+      "groupIndex": 1
+    },
+    {
+      "id": "c-51",
+      "type": "input",
+      "x": 1052,
+      "y": 127,
+      "label": "b0",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "b",
+      "groupIndex": 0
+    },
+    {
+      "id": "c-62",
+      "type": "battery",
+      "x": 12,
+      "y": 233,
+      "label": "Battery",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-71",
+      "type": "input",
+      "x": 12,
+      "y": 329,
+      "label": "v-",
+      "on": false,
+      "energized": false,
+      "rotation": 0
+    },
+    {
+      "id": "c-116",
+      "type": "output",
+      "x": 1093,
+      "y": 1089,
+      "label": "u2",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "u",
+      "groupIndex": 2
+    },
+    {
+      "id": "c-117",
+      "type": "output",
+      "x": 1146,
+      "y": 1092,
+      "label": "u1",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "u",
+      "groupIndex": 1
+    },
+    {
+      "id": "c-118",
+      "type": "output",
+      "x": 1196,
+      "y": 1089,
+      "label": "u0",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "u",
+      "groupIndex": 0
+    },
+    {
+      "id": "c-119",
+      "type": "output",
+      "x": 1039,
+      "y": 1086,
+      "label": "u3",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "u",
+      "groupIndex": 3
+    },
+    {
+      "id": "c-124",
+      "type": "output",
+      "x": 775,
+      "y": 1077,
+      "label": "d3",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "d",
+      "groupIndex": 3
+    },
+    {
+      "id": "c-125",
+      "type": "output",
+      "x": 831,
+      "y": 1073,
+      "label": "d2",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "d",
+      "groupIndex": 2
+    },
+    {
+      "id": "c-126",
+      "type": "output",
+      "x": 882,
+      "y": 1070,
+      "label": "d1",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "d",
+      "groupIndex": 1
+    },
+    {
+      "id": "c-127",
+      "type": "output",
+      "x": 940,
+      "y": 1071,
+      "label": "d0",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "d",
+      "groupIndex": 0
+    },
+    {
+      "id": "c-133",
+      "type": "output",
+      "x": 616,
+      "y": 1070,
+      "label": "c1",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "c",
+      "groupIndex": 1
+    },
+    {
+      "id": "c-134",
+      "type": "output",
+      "x": 670,
+      "y": 1069,
+      "label": "c0",
+      "on": false,
+      "energized": false,
+      "rotation": 90,
+      "groupName": "c",
+      "groupIndex": 0
+    }
+  ],
+  "definitions": [
+    {
+      "id": "dd53fb4d-72d1-489c-98cd-fec1b553fa8a",
+      "name": "Double dabbler",
+      "components": [
+        {
+          "id": "vneg",
+          "type": "input",
+          "x": 80,
+          "y": 40,
+          "label": "V-",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "a0",
+          "type": "input",
+          "x": 80,
+          "y": 140,
+          "label": "a0",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "",
+          "groupIndex": 0
+        },
+        {
+          "id": "a1",
+          "type": "input",
+          "x": 80,
+          "y": 250,
+          "label": "a1",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "",
+          "groupIndex": 1
+        },
+        {
+          "id": "a2",
+          "type": "input",
+          "x": 80,
+          "y": 360,
+          "label": "a2",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "",
+          "groupIndex": 2
+        },
+        {
+          "id": "a3",
+          "type": "input",
+          "x": 80,
+          "y": 470,
+          "label": "a3",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "",
+          "groupIndex": 3
+        },
+        {
+          "id": "s0",
+          "type": "output",
+          "x": 1250,
+          "y": 470,
+          "label": "s0",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "",
+          "groupIndex": 0
+        },
+        {
+          "id": "s1",
+          "type": "output",
+          "x": 1250,
+          "y": 360,
+          "label": "s1",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "",
+          "groupIndex": 1
+        },
+        {
+          "id": "s2",
+          "type": "output",
+          "x": 1250,
+          "y": 250,
+          "label": "s2",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "",
+          "groupIndex": 2
+        },
+        {
+          "id": "s3",
+          "type": "output",
+          "x": 1250,
+          "y": 140,
+          "label": "s3",
+          "on": false,
+          "energized": false,
+          "rotation": 0,
+          "groupName": "",
+          "groupIndex": 3
+        },
+        {
+          "id": "R1",
+          "type": "relay_spdt",
+          "x": 400,
+          "y": 80,
+          "label": "R1",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "R2",
+          "type": "relay_spdt",
+          "x": 400,
+          "y": 300,
+          "label": "R2",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "R3",
+          "type": "relay_spdt",
+          "x": 400,
+          "y": 520,
+          "label": "R3",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "R4",
+          "type": "relay_spdt",
+          "x": 750,
+          "y": 80,
+          "label": "R4",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "R5",
+          "type": "relay_spdt",
+          "x": 750,
+          "y": 300,
+          "label": "R5",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        },
+        {
+          "id": "R6",
+          "type": "relay_spdt",
+          "x": 750,
+          "y": 520,
+          "label": "R6",
+          "on": false,
+          "energized": false,
+          "rotation": 0
+        }
+      ],
+      "wires": [
+        {
+          "id": "w-1",
+          "from": {
+            "id": "vneg",
+            "side": "right"
+          },
+          "to": {
+            "id": "R1",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-2",
+          "from": {
+            "id": "a1",
+            "side": "right"
+          },
+          "to": {
+            "id": "R1",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-3",
+          "from": {
+            "id": "a2",
+            "side": "right"
+          },
+          "to": {
+            "id": "R1",
+            "side": "NO"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-4",
+          "from": {
+            "id": "a0",
+            "side": "right"
+          },
+          "to": {
+            "id": "R1",
+            "side": "NC"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-5",
+          "from": {
+            "id": "vneg",
+            "side": "right"
+          },
+          "to": {
+            "id": "R2",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-6",
+          "from": {
+            "id": "R1",
+            "side": "COM"
+          },
+          "to": {
+            "id": "R2",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-7",
+          "from": {
+            "id": "a3",
+            "side": "right"
+          },
+          "to": {
+            "id": "R2",
+            "side": "NO"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-8",
+          "from": {
+            "id": "a2",
+            "side": "right"
+          },
+          "to": {
+            "id": "R2",
+            "side": "NC"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-9",
+          "from": {
+            "id": "vneg",
+            "side": "right"
+          },
+          "to": {
+            "id": "R3",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-10",
+          "from": {
+            "id": "a2",
+            "side": "right"
+          },
+          "to": {
+            "id": "R3",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-11",
+          "from": {
+            "id": "R1",
+            "side": "COM"
+          },
+          "to": {
+            "id": "R3",
+            "side": "NO"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-12",
+          "from": {
+            "id": "a3",
+            "side": "right"
+          },
+          "to": {
+            "id": "R3",
+            "side": "NC"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-13",
+          "from": {
+            "id": "vneg",
+            "side": "right"
+          },
+          "to": {
+            "id": "R4",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-14",
+          "from": {
+            "id": "a0",
+            "side": "right"
+          },
+          "to": {
+            "id": "R4",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-15",
+          "from": {
+            "id": "R3",
+            "side": "COM"
+          },
+          "to": {
+            "id": "R4",
+            "side": "NC"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-16",
+          "from": {
+            "id": "vneg",
+            "side": "right"
+          },
+          "to": {
+            "id": "R5",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-17",
+          "from": {
+            "id": "R3",
+            "side": "COM"
+          },
+          "to": {
+            "id": "R5",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-18",
+          "from": {
+            "id": "R4",
+            "side": "COM"
+          },
+          "to": {
+            "id": "R5",
+            "side": "NO"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-19",
+          "from": {
+            "id": "a0",
+            "side": "right"
+          },
+          "to": {
+            "id": "R5",
+            "side": "NC"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-20",
+          "from": {
+            "id": "vneg",
+            "side": "right"
+          },
+          "to": {
+            "id": "R6",
+            "side": "A1"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-21",
+          "from": {
+            "id": "R4",
+            "side": "COM"
+          },
+          "to": {
+            "id": "R6",
+            "side": "A2"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-22",
+          "from": {
+            "id": "a3",
+            "side": "right"
+          },
+          "to": {
+            "id": "R6",
+            "side": "NO"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-23",
+          "from": {
+            "id": "a1",
+            "side": "right"
+          },
+          "to": {
+            "id": "R6",
+            "side": "NC"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-24",
+          "from": {
+            "id": "R3",
+            "side": "COM"
+          },
+          "to": {
+            "id": "s3",
+            "side": "left"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-25",
+          "from": {
+            "id": "R2",
+            "side": "COM"
+          },
+          "to": {
+            "id": "s2",
+            "side": "left"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-26",
+          "from": {
+            "id": "R6",
+            "side": "COM"
+          },
+          "to": {
+            "id": "s1",
+            "side": "left"
+          },
+          "energized": false
+        },
+        {
+          "id": "w-27",
+          "from": {
+            "id": "R5",
+            "side": "COM"
+          },
+          "to": {
+            "id": "s0",
+            "side": "left"
+          },
+          "energized": false
+        }
+      ],
+      "ports": [
+        {
+          "id": "port-0",
+          "name": "V-",
+          "direction": "input",
+          "endpoint": {
+            "id": "vneg",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-1",
+          "name": "a0",
+          "direction": "input",
+          "endpoint": {
+            "id": "a0",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-2",
+          "name": "a1",
+          "direction": "input",
+          "endpoint": {
+            "id": "a1",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-3",
+          "name": "a2",
+          "direction": "input",
+          "endpoint": {
+            "id": "a2",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-4",
+          "name": "a3",
+          "direction": "input",
+          "endpoint": {
+            "id": "a3",
+            "side": "right"
+          }
+        },
+        {
+          "id": "port-5",
+          "name": "s0",
+          "direction": "output",
+          "endpoint": {
+            "id": "s0",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-6",
+          "name": "s1",
+          "direction": "output",
+          "endpoint": {
+            "id": "s1",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-7",
+          "name": "s2",
+          "direction": "output",
+          "endpoint": {
+            "id": "s2",
+            "side": "left"
+          }
+        },
+        {
+          "id": "port-8",
+          "name": "s3",
+          "direction": "output",
+          "endpoint": {
+            "id": "s3",
+            "side": "left"
+          }
+        }
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-52",
+      "from": {
+        "id": "c-36",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-51",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-55",
+      "from": {
+        "id": "c-50",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-42",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-56",
+      "from": {
+        "id": "c-41",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-49",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-57",
+      "from": {
+        "id": "c-48",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-40",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-58",
+      "from": {
+        "id": "c-47",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-39",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-59",
+      "from": {
+        "id": "c-38",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-46",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-60",
+      "from": {
+        "id": "c-37",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-45",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-61",
+      "from": {
+        "id": "c-43",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-44",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-63",
+      "from": {
+        "id": "c-62",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-43",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-64",
+      "from": {
+        "id": "c-62",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-37",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-65",
+      "from": {
+        "id": "c-62",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-38",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-66",
+      "from": {
+        "id": "c-39",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-62",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-67",
+      "from": {
+        "id": "c-40",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-62",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-68",
+      "from": {
+        "id": "c-41",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-62",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-69",
+      "from": {
+        "id": "c-42",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-62",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-70",
+      "from": {
+        "id": "c-36",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-62",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-72",
+      "from": {
+        "id": "c-71",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-62",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-73",
+      "from": {
+        "id": "c-71",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-33",
+        "side": "port-0"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-74",
+      "from": {
+        "id": "c-71",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-34",
+        "side": "port-0"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-75",
+      "from": {
+        "id": "c-35",
+        "side": "port-0"
+      },
+      "to": {
+        "id": "c-71",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-76",
+      "from": {
+        "id": "c-32",
+        "side": "port-0"
+      },
+      "to": {
+        "id": "c-71",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-77",
+      "from": {
+        "id": "c-71",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-30",
+        "side": "port-0"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-78",
+      "from": {
+        "id": "c-31",
+        "side": "port-0"
+      },
+      "to": {
+        "id": "c-71",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-79",
+      "from": {
+        "id": "c-71",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-29",
+        "side": "port-0"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-84",
+      "from": {
+        "id": "c-50",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-31",
+        "side": "port-1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-85",
+      "from": {
+        "id": "c-30",
+        "side": "port-5"
+      },
+      "to": {
+        "id": "c-31",
+        "side": "port-2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-86",
+      "from": {
+        "id": "c-30",
+        "side": "port-6"
+      },
+      "to": {
+        "id": "c-31",
+        "side": "port-3"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-87",
+      "from": {
+        "id": "c-30",
+        "side": "port-7"
+      },
+      "to": {
+        "id": "c-31",
+        "side": "port-4"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-88",
+      "from": {
+        "id": "c-49",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-30",
+        "side": "port-1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-89",
+      "from": {
+        "id": "c-33",
+        "side": "port-5"
+      },
+      "to": {
+        "id": "c-30",
+        "side": "port-2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-90",
+      "from": {
+        "id": "c-33",
+        "side": "port-6"
+      },
+      "to": {
+        "id": "c-30",
+        "side": "port-3"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-91",
+      "from": {
+        "id": "c-33",
+        "side": "port-7"
+      },
+      "to": {
+        "id": "c-30",
+        "side": "port-4"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-92",
+      "from": {
+        "id": "c-48",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-33",
+        "side": "port-1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-93",
+      "from": {
+        "id": "c-35",
+        "side": "port-3"
+      },
+      "to": {
+        "id": "c-44",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-94",
+      "from": {
+        "id": "c-35",
+        "side": "port-2"
+      },
+      "to": {
+        "id": "c-45",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-95",
+      "from": {
+        "id": "c-46",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-35",
+        "side": "port-1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-96",
+      "from": {
+        "id": "c-47",
+        "side": "right"
+      },
+      "to": {
+        "id": "c-34",
+        "side": "port-1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-97",
+      "from": {
+        "id": "c-34",
+        "side": "port-2"
+      },
+      "to": {
+        "id": "c-35",
+        "side": "port-5"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-98",
+      "from": {
+        "id": "c-34",
+        "side": "port-3"
+      },
+      "to": {
+        "id": "c-35",
+        "side": "port-6"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-99",
+      "from": {
+        "id": "c-34",
+        "side": "port-4"
+      },
+      "to": {
+        "id": "c-35",
+        "side": "port-7"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-100",
+      "from": {
+        "id": "c-33",
+        "side": "port-2"
+      },
+      "to": {
+        "id": "c-34",
+        "side": "port-5"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-101",
+      "from": {
+        "id": "c-33",
+        "side": "port-3"
+      },
+      "to": {
+        "id": "c-34",
+        "side": "port-6"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-102",
+      "from": {
+        "id": "c-33",
+        "side": "port-4"
+      },
+      "to": {
+        "id": "c-34",
+        "side": "port-7"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-103",
+      "from": {
+        "id": "c-30",
+        "side": "port-8"
+      },
+      "to": {
+        "id": "c-29",
+        "side": "port-1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-104",
+      "from": {
+        "id": "c-32",
+        "side": "port-5"
+      },
+      "to": {
+        "id": "c-29",
+        "side": "port-2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-105",
+      "from": {
+        "id": "c-29",
+        "side": "port-3"
+      },
+      "to": {
+        "id": "c-32",
+        "side": "port-6"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-106",
+      "from": {
+        "id": "c-32",
+        "side": "port-7"
+      },
+      "to": {
+        "id": "c-29",
+        "side": "port-4"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-107",
+      "from": {
+        "id": "c-33",
+        "side": "port-8"
+      },
+      "to": {
+        "id": "c-32",
+        "side": "port-1"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-108",
+      "from": {
+        "id": "c-34",
+        "side": "port-8"
+      },
+      "to": {
+        "id": "c-32",
+        "side": "port-2"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-109",
+      "from": {
+        "id": "c-35",
+        "side": "port-8"
+      },
+      "to": {
+        "id": "c-32",
+        "side": "port-3"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-120",
+      "from": {
+        "id": "c-118",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-51",
+        "side": "right"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-121",
+      "from": {
+        "id": "c-117",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-31",
+        "side": "port-5"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-122",
+      "from": {
+        "id": "c-31",
+        "side": "port-6"
+      },
+      "to": {
+        "id": "c-116",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-123",
+      "from": {
+        "id": "c-31",
+        "side": "port-7"
+      },
+      "to": {
+        "id": "c-119",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-128",
+      "from": {
+        "id": "c-31",
+        "side": "port-8"
+      },
+      "to": {
+        "id": "c-127",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-129",
+      "from": {
+        "id": "c-126",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-29",
+        "side": "port-5"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-130",
+      "from": {
+        "id": "c-29",
+        "side": "port-6"
+      },
+      "to": {
+        "id": "c-125",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-131",
+      "from": {
+        "id": "c-29",
+        "side": "port-7"
+      },
+      "to": {
+        "id": "c-124",
+        "side": "left"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-135",
+      "from": {
+        "id": "c-134",
+        "side": "left"
+      },
+      "to": {
+        "id": "c-29",
+        "side": "port-8"
+      },
+      "energized": false
+    },
+    {
+      "id": "w-136",
+      "from": {
+        "id": "c-32",
+        "side": "port-8"
+      },
+      "to": {
+        "id": "c-133",
+        "side": "left"
+      },
+      "energized": false
+    }
+  ]
+}
