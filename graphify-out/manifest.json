@@ -1,0 +1,452 @@
+{
+  ".github/workflows/deploy-pages.yml": {
+    "mtime": 1795612562.6207902,
+    "seen": 1797793257.1228104,
+    "ast_hash": "f05d890e7bd1e53663607e0dd20d14f8",
+    "semantic_hash": "f05d890e7bd1e53663607e0dd20d14f8"
+  },
+  ".vscode/extensions.json": {
+    "mtime": 1795538756.0126317,
+    "seen": 1797793257.1228192,
+    "ast_hash": "d3b118b41884c371c18cbd55e392eb07",
+    "semantic_hash": "d3b118b41884c371c18cbd55e392eb07"
+  },
+  ".vscode/launch.json": {
+    "mtime": 1795538756.0130916,
+    "seen": 1797793257.1228235,
+    "ast_hash": "c6799d2f7ae6f5d7a740d1023654bb8d",
+    "semantic_hash": "c6799d2f7ae6f5d7a740d1023654bb8d"
+  },
+  ".vscode/tasks.json": {
+    "mtime": 1795538756.013171,
+    "seen": 1797793257.1228266,
+    "ast_hash": "903821282d5c5b46a4673a263eeb9dee",
+    "semantic_hash": "903821282d5c5b46a4673a263eeb9dee"
+  },
+  "angular.json": {
+    "mtime": 1795538756.0117624,
+    "seen": 1797793257.1228285,
+    "ast_hash": "3ff6b0ae544a9c8fc24224d80dbe3d7c",
+    "semantic_hash": "3ff6b0ae544a9c8fc24224d80dbe3d7c"
+  },
+  "kicad/alu-1-bit/layout.json": {
+    "mtime": 1797200514.9043567,
+    "seen": 1797793257.1228306,
+    "ast_hash": "f0d5bdffa507a3daea927b59d57f31f6",
+    "semantic_hash": "f0d5bdffa507a3daea927b59d57f31f6"
+  },
+  "kicad/alu-1-bit/source.json": {
+    "mtime": 1797200514.994951,
+    "seen": 1797793257.1228323,
+    "ast_hash": "75a8d353bdcf3908ae9161640acfe702",
+    "semantic_hash": "75a8d353bdcf3908ae9161640acfe702"
+  },
+  "package.json": {
+    "mtime": 1797109241.1712465,
+    "seen": 1797793257.122834,
+    "ast_hash": "3e4775e0516bd77c3d72b3456e6dda84",
+    "semantic_hash": "3e4775e0516bd77c3d72b3456e6dda84"
+  },
+  "public/1-bit-register.json": {
+    "mtime": 1795982706.9060564,
+    "seen": 1797793257.1228354,
+    "ast_hash": "a8b75ca7489af6412c1d11b7929b180f",
+    "semantic_hash": "a8b75ca7489af6412c1d11b7929b180f"
+  },
+  "public/8bit-counter.json": {
+    "mtime": 1795905119.385524,
+    "seen": 1797793257.122837,
+    "ast_hash": "e440f059953884bada5dd472b8f5a459",
+    "semantic_hash": "e440f059953884bada5dd472b8f5a459"
+  },
+  "public/alu-74181.json": {
+    "mtime": 1795630576.595652,
+    "seen": 1797793257.1228385,
+    "ast_hash": "d02801192a7bc050200b7c8f38b37496",
+    "semantic_hash": "d02801192a7bc050200b7c8f38b37496"
+  },
+  "public/alu.json": {
+    "mtime": 1795887854.1186082,
+    "seen": 1797793257.1228404,
+    "ast_hash": "717ab2a790f588d1d7ea40935903a252",
+    "semantic_hash": "717ab2a790f588d1d7ea40935903a252"
+  },
+  "public/clock-2.json": {
+    "mtime": 1795903682.4672346,
+    "seen": 1797793257.1228416,
+    "ast_hash": "befaff0d26739e099d55969cb50e67d1",
+    "semantic_hash": "befaff0d26739e099d55969cb50e67d1"
+  },
+  "public/counter-many.json": {
+    "mtime": 1795886134.4096177,
+    "seen": 1797793257.122843,
+    "ast_hash": "0a5e9064465ebb928ee485059a745c99",
+    "semantic_hash": "0a5e9064465ebb928ee485059a745c99"
+  },
+  "public/counter-one.json": {
+    "mtime": 1795879449.984676,
+    "seen": 1797793257.122847,
+    "ast_hash": "7236b835ef4b314499380fe40f8aa2d9",
+    "semantic_hash": "7236b835ef4b314499380fe40f8aa2d9"
+  },
+  "public/counter.json": {
+    "mtime": 1795630858.1194654,
+    "seen": 1797793257.1228485,
+    "ast_hash": "3c19694abc5f9a408ee1386eefc66cd0",
+    "semantic_hash": "3c19694abc5f9a408ee1386eefc66cd0"
+  },
+  "public/cpu-fibonacci.json": {
+    "mtime": 1797449941.727793,
+    "seen": 1797793257.1228495,
+    "ast_hash": "162e4055633c477d53186142ae7dd829",
+    "semantic_hash": "162e4055633c477d53186142ae7dd829"
+  },
+  "public/cpu/1-bit-ram-lib.json": {
+    "mtime": 1796068687.3100836,
+    "seen": 1797793257.1228511,
+    "ast_hash": "bee713485a29c837971752f6d94ba044",
+    "semantic_hash": "bee713485a29c837971752f6d94ba044"
+  },
+  "public/cpu/1bitRam.json": {
+    "mtime": 1796068620.2402527,
+    "seen": 1797793257.1228523,
+    "ast_hash": "0fd0b06e28895889ea6081fcabc5e317",
+    "semantic_hash": "0fd0b06e28895889ea6081fcabc5e317"
+  },
+  "public/cpu/2-registers-with-bus.json": {
+    "mtime": 1796131537.8032322,
+    "seen": 1797793257.122854,
+    "ast_hash": "56ac5c6793b9a3fa06a1b25c5bf80a2d",
+    "semantic_hash": "56ac5c6793b9a3fa06a1b25c5bf80a2d"
+  },
+  "public/cpu/2registerswithbus.json": {
+    "mtime": 1796077105.1920207,
+    "seen": 1797793257.1228554,
+    "ast_hash": "2f3e01b266b5346b51cf2f9bf3b83661",
+    "semantic_hash": "2f3e01b266b5346b51cf2f9bf3b83661"
+  },
+  "public/cpu/8-bit-ram-lib.json": {
+    "mtime": 1796131194.0504763,
+    "seen": 1797793257.1228569,
+    "ast_hash": "0bddd3731547169da261a98b2c3cd09f",
+    "semantic_hash": "0bddd3731547169da261a98b2c3cd09f"
+  },
+  "public/cpu/8-bit-ram.json": {
+    "mtime": 1796131114.068309,
+    "seen": 1797793257.122859,
+    "ast_hash": "abd00b0f04328b151609043fae3e503a",
+    "semantic_hash": "abd00b0f04328b151609043fae3e503a"
+  },
+  "public/cpu/ALU-1-bit.json": {
+    "mtime": 1796079835.7987716,
+    "seen": 1797793257.1228604,
+    "ast_hash": "5281d693b57fe6b6682980d573607bf4",
+    "semantic_hash": "5281d693b57fe6b6682980d573607bf4"
+  },
+  "public/cpu/ALU-74181.json": {
+    "mtime": 1796079741.8042755,
+    "seen": 1797793257.122862,
+    "ast_hash": "eefc06ecb849f5d2e3bcada07cc0c88e",
+    "semantic_hash": "eefc06ecb849f5d2e3bcada07cc0c88e"
+  },
+  "public/cpu/alu-8-bits-lib.json": {
+    "mtime": 1796130224.343958,
+    "seen": 1797793257.1228635,
+    "ast_hash": "383c87f57892963293673421b26b7732",
+    "semantic_hash": "383c87f57892963293673421b26b7732"
+  },
+  "public/cpu/alu-8-bits.json": {
+    "mtime": 1796120479.9199061,
+    "seen": 1797793257.1228654,
+    "ast_hash": "05e744e261059a339b1e861d60fd436e",
+    "semantic_hash": "05e744e261059a339b1e861d60fd436e"
+  },
+  "public/cpu/cpu.json": {
+    "mtime": 1796137908.0446634,
+    "seen": 1797793257.1228669,
+    "ast_hash": "1713fcea32defa011d396eef21d112d2",
+    "semantic_hash": "1713fcea32defa011d396eef21d112d2"
+  },
+  "public/cpu/one-step-lib.json": {
+    "mtime": 1796165539.3165452,
+    "seen": 1797793257.1228683,
+    "ast_hash": "91de59037d95fbcd1b257ac0e064d592",
+    "semantic_hash": "91de59037d95fbcd1b257ac0e064d592"
+  },
+  "public/cpu/pc-register.json": {
+    "mtime": 1796300594.708605,
+    "seen": 1797793257.1228695,
+    "ast_hash": "fd32e59ef03c7a0371d44878d7f0dcef",
+    "semantic_hash": "fd32e59ef03c7a0371d44878d7f0dcef"
+  },
+  "public/cpu/pc.json": {
+    "mtime": 1796299178.6441462,
+    "seen": 1797793257.122871,
+    "ast_hash": "575fc32afaad72df8b18efee54ed867b",
+    "semantic_hash": "575fc32afaad72df8b18efee54ed867b"
+  },
+  "public/cpu/register.json": {
+    "mtime": 1796076481.5657048,
+    "seen": 1797793257.1228724,
+    "ast_hash": "9ceea567d6a327d158f4194f8f724d4f",
+    "semantic_hash": "9ceea567d6a327d158f4194f8f724d4f"
+  },
+  "public/cpu/rw-control-1-bit.json": {
+    "mtime": 1796071545.902934,
+    "seen": 1797793257.1228738,
+    "ast_hash": "3ccbb04ec6f1285bdd703c314bcb0245",
+    "semantic_hash": "3ccbb04ec6f1285bdd703c314bcb0245"
+  },
+  "public/cpu/rw-control-8-bit-lib.json": {
+    "mtime": 1796131323.9657032,
+    "seen": 1797793257.1228752,
+    "ast_hash": "369cde533254f87dd6b579d28b3884d0",
+    "semantic_hash": "369cde533254f87dd6b579d28b3884d0"
+  },
+  "public/cpu/rw-control-8-bit.json": {
+    "mtime": 1796071982.842002,
+    "seen": 1797793257.1228766,
+    "ast_hash": "e175e05886ffe5c967e3ac0836527efc",
+    "semantic_hash": "e175e05886ffe5c967e3ac0836527efc"
+  },
+  "public/cpu/steps-example.json": {
+    "mtime": 1796169200.5291219,
+    "seen": 1797793257.1228783,
+    "ast_hash": "b95734bf950d42faa28b1ec03e5b0794",
+    "semantic_hash": "b95734bf950d42faa28b1ec03e5b0794"
+  },
+  "public/cpu/steps.json": {
+    "mtime": 1796168385.9148188,
+    "seen": 1797793257.1228797,
+    "ast_hash": "b487b44c59e17997443438e2535e1ff9",
+    "semantic_hash": "b487b44c59e17997443438e2535e1ff9"
+  },
+  "public/cpu/wr-control-1bit.json": {
+    "mtime": 1796071518.73555,
+    "seen": 1797793257.1228812,
+    "ast_hash": "cc0ce2feae3517563c306c0e2f06f9ad",
+    "semantic_hash": "cc0ce2feae3517563c306c0e2f06f9ad"
+  },
+  "public/dobledabble-255-lib.json": {
+    "mtime": 1797097848.8448026,
+    "seen": 1797793257.1228826,
+    "ast_hash": "a5f5fe63e1815e147657568e789d30b0",
+    "semantic_hash": "a5f5fe63e1815e147657568e789d30b0"
+  },
+  "public/dobledabble-255.json": {
+    "mtime": 1797097788.457187,
+    "seen": 1797793257.1228838,
+    "ast_hash": "1161e041cb682b3427c26eb1cf3a38b2",
+    "semantic_hash": "1161e041cb682b3427c26eb1cf3a38b2"
+  },
+  "public/double-dabber.json": {
+    "mtime": 1797095965.534591,
+    "seen": 1797793257.1228855,
+    "ast_hash": "4f019b73e5708b62270fc4b03f387274",
+    "semantic_hash": "4f019b73e5708b62270fc4b03f387274"
+  },
+  "public/double-dabbler-lib.json": {
+    "mtime": 1797097713.1519804,
+    "seen": 1797793257.1228867,
+    "ast_hash": "38ea9f31fdc548dcb4a60ed59f5c63e8",
+    "semantic_hash": "38ea9f31fdc548dcb4a60ed59f5c63e8"
+  },
+  "public/full-adder.json": {
+    "mtime": 1795630563.7927592,
+    "seen": 1797793257.122888,
+    "ast_hash": "a80ac554e4b70c4c3a1f9c7d95e879be",
+    "semantic_hash": "a80ac554e4b70c4c3a1f9c7d95e879be"
+  },
+  "public/latch-memory.json": {
+    "mtime": 1795630568.7885778,
+    "seen": 1797793257.1228914,
+    "ast_hash": "55084102f3a5db6f947645bbb6c43143",
+    "semantic_hash": "55084102f3a5db6f947645bbb6c43143"
+  },
+  "public/logic-gates.json": {
+    "mtime": 1795630572.2699804,
+    "seen": 1797793257.1228929,
+    "ast_hash": "c6626d16c3c27496c5d1546e9448a959",
+    "semantic_hash": "c6626d16c3c27496c5d1546e9448a959"
+  },
+  "public/program-asm.json": {
+    "mtime": 1797450684.7667203,
+    "seen": 1797793257.1228943,
+    "ast_hash": "162e4055633c477d53186142ae7dd829",
+    "semantic_hash": "162e4055633c477d53186142ae7dd829"
+  },
+  "public/register.json": {
+    "mtime": 1796050718.0180984,
+    "seen": 1797793257.1228957,
+    "ast_hash": "fcc3f538f84dc9f563e4ff75a79e916d",
+    "semantic_hash": "fcc3f538f84dc9f563e4ff75a79e916d"
+  },
+  "public/seven-segment-decoder.json": {
+    "mtime": 1797100337.9122014,
+    "seen": 1797793257.1228971,
+    "ast_hash": "ef15c14873cf59a24a30ae18d707939c",
+    "semantic_hash": "ef15c14873cf59a24a30ae18d707939c"
+  },
+  "public/soma-completo.json": {
+    "mtime": 1797086385.572719,
+    "seen": 1797793257.1228983,
+    "ast_hash": "77f04d0c6e19e2f4485f18fc3b6a6728",
+    "semantic_hash": "77f04d0c6e19e2f4485f18fc3b6a6728"
+  },
+  "public/soma-example.json": {
+    "mtime": 1797079914.494432,
+    "seen": 1797793257.1229,
+    "ast_hash": "b0ce94846beff2da1ca602b9a1740a3c",
+    "semantic_hash": "b0ce94846beff2da1ca602b9a1740a3c"
+  },
+  "public/steps-lib.json": {
+    "mtime": 1796987278.6442997,
+    "seen": 1797793257.1229012,
+    "ast_hash": "54bc752cbe6ee09fc013b7a61d93ecd3",
+    "semantic_hash": "54bc752cbe6ee09fc013b7a61d93ecd3"
+  },
+  "src/app/app.config.ts": {
+    "mtime": 1795538756.0180266,
+    "seen": 1797793257.1229026,
+    "ast_hash": "503106af1b0a3d86a168fead0b15f434",
+    "semantic_hash": "503106af1b0a3d86a168fead0b15f434"
+  },
+  "src/app/app.css": {
+    "mtime": 1795538756.0167665,
+    "seen": 1797793257.1229038,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/app/app.spec.ts": {
+    "mtime": 1797256842.6851509,
+    "seen": 1797793257.1229053,
+    "ast_hash": "cb71ace1dcff66e1b8b12de03b87551a",
+    "semantic_hash": "cb71ace1dcff66e1b8b12de03b87551a"
+  },
+  "src/app/app.ts": {
+    "mtime": 1797450820.1229289,
+    "seen": 1797793257.1229067,
+    "ast_hash": "5f55897d1caf24be7607568498a945e4",
+    "semantic_hash": "5f55897d1caf24be7607568498a945e4"
+  },
+  "src/main.ts": {
+    "mtime": 1795538756.013171,
+    "seen": 1797793257.1229079,
+    "ast_hash": "ac0b277dca1867b341af9e2d25224ae9",
+    "semantic_hash": "ac0b277dca1867b341af9e2d25224ae9"
+  },
+  "src/styles.css": {
+    "mtime": 1797256842.6865833,
+    "seen": 1797793257.1229095,
+    "ast_hash": "f5d5b73b0501cfbffda883827d09d8f0",
+    "semantic_hash": "f5d5b73b0501cfbffda883827d09d8f0"
+  },
+  "tools/asm.mjs": {
+    "mtime": 1797117722.35869,
+    "seen": 1797793257.1229107,
+    "ast_hash": "fece2ed248aa2ee46d6e30cf1c119c1a",
+    "semantic_hash": "fece2ed248aa2ee46d6e30cf1c119c1a"
+  },
+  "tools/build-cpu.mjs": {
+    "mtime": 1797180855.670582,
+    "seen": 1797793257.1229122,
+    "ast_hash": "020b7f320b4326a3d23cdd04090f5e84",
+    "semantic_hash": "020b7f320b4326a3d23cdd04090f5e84"
+  },
+  "tools/export-kicad.mjs": {
+    "mtime": 1797200216.6432364,
+    "seen": 1797793257.1229138,
+    "ast_hash": "5defee42a855d8bf0c4092781d181ee1",
+    "semantic_hash": "5defee42a855d8bf0c4092781d181ee1"
+  },
+  "tools/kicad-pcb.py": {
+    "mtime": 1797200216.6434367,
+    "seen": 1797793257.122915,
+    "ast_hash": "e796f5efa4406f63e99fc97b4ae0c889",
+    "semantic_hash": "e796f5efa4406f63e99fc97b4ae0c889"
+  },
+  "tools/kicad-route.py": {
+    "mtime": 1797200255.6367874,
+    "seen": 1797793257.1229165,
+    "ast_hash": "e52b649f07d2356c1d334ea1de34c291",
+    "semantic_hash": "e52b649f07d2356c1d334ea1de34c291"
+  },
+  "tools/layout-asm.mjs": {
+    "mtime": 1797180730.504052,
+    "seen": 1797793257.1229181,
+    "ast_hash": "01d369265f43c07f9c529e72b8852e54",
+    "semantic_hash": "01d369265f43c07f9c529e72b8852e54"
+  },
+  "tsconfig.app.json": {
+    "mtime": 1795617589.347676,
+    "seen": 1797793257.1229193,
+    "ast_hash": "99fbcb1da23df56d9fb3d464f7245dea",
+    "semantic_hash": "99fbcb1da23df56d9fb3d464f7245dea"
+  },
+  "tsconfig.json": {
+    "mtime": 1795538756.0119097,
+    "seen": 1797793257.122921,
+    "ast_hash": "dbbf980a953c8196e0a769cdd8006196",
+    "semantic_hash": "dbbf980a953c8196e0a769cdd8006196"
+  },
+  "tsconfig.spec.json": {
+    "mtime": 1795538756.0126317,
+    "seen": 1797793257.1229224,
+    "ast_hash": "4122f69ff0a9a00a4fb11e44ebf87a4e",
+    "semantic_hash": "4122f69ff0a9a00a4fb11e44ebf87a4e"
+  },
+  "README.md": {
+    "mtime": 1797092569.8426864,
+    "seen": 1797793257.122924,
+    "ast_hash": "3a1c3fae52a2df24041e6679ad16ae7b",
+    "semantic_hash": "3a1c3fae52a2df24041e6679ad16ae7b"
+  },
+  "spec/SPEC-fan-out-buffers.md": {
+    "mtime": 1797177803.4656448,
+    "seen": 1797793257.1229255,
+    "ast_hash": "8aa3296f17e239ddfac91f3a07c5d08e",
+    "semantic_hash": "8aa3296f17e239ddfac91f3a07c5d08e"
+  },
+  "spec/SPEC-relay-top-view.md": {
+    "mtime": 1797256499.6931431,
+    "seen": 1797793257.1229272,
+    "ast_hash": "f69d25890a44523a347938718fab7172",
+    "semantic_hash": "f69d25890a44523a347938718fab7172"
+  },
+  "src/app/app.html": {
+    "mtime": 1797450877.2812364,
+    "seen": 1797793257.1229284,
+    "ast_hash": "64db76fde5e4289b48bb8022fc33c879",
+    "semantic_hash": "64db76fde5e4289b48bb8022fc33c879"
+  },
+  "src/index.html": {
+    "mtime": 1795625358.151238,
+    "seen": 1797793257.1229296,
+    "ast_hash": "91e09cedb99ca176d88b22f6ec82e024",
+    "semantic_hash": "91e09cedb99ca176d88b22f6ec82e024"
+  },
+  "tasks/plan.md": {
+    "mtime": 1797256864.6595001,
+    "seen": 1797793257.1229312,
+    "ast_hash": "593813f1e518fd52824892a51e5dd705",
+    "semantic_hash": "593813f1e518fd52824892a51e5dd705"
+  },
+  "tasks/todo.md": {
+    "mtime": 1797256864.6548939,
+    "seen": 1797793257.1229324,
+    "ast_hash": "d649e07cb160771b750bd8309676bb0f",
+    "semantic_hash": "d649e07cb160771b750bd8309676bb0f"
+  },
+  "public/relay-close.mp3": {
+    "mtime": 1795556535.9080558,
+    "seen": 1797793257.122934,
+    "ast_hash": "c290c8d5011ae215a85285f6da7a0c56",
+    "semantic_hash": "c290c8d5011ae215a85285f6da7a0c56"
+  },
+  "public/relay-open.mp3": {
+    "mtime": 1795556558.5510056,
+    "seen": 1797793257.1229355,
+    "ast_hash": "945337a65debfb09a167aaf5489f61f4",
+    "semantic_hash": "945337a65debfb09a167aaf5489f61f4"
+  }
+}

@@ -5,7 +5,7 @@ import logicGatesExample from '../../public/logic-gates.json';
 import alu74181Example from '../../public/alu-74181.json';
 import latchMemoryExample from '../../public/latch-memory.json';
 import counterExample from '../../public/counter.json';
-import somaCompletoExample from '../../public/program-asm.json';
+import fibonacciExample from '../../public/cpu-fibonacci.json';
 
 type ComponentType = 'battery' | 'switch' | 'push_button_no' | 'push_button_nc' | 'clock' | 'relay' | 'relay_spdt' | 'contact' | 'lamp' | 'fuse' | 'input' | 'output' | 'custom';
 type TerminalSide = string;
@@ -2445,7 +2445,7 @@ export class App implements OnInit, OnDestroy, DoCheck, AfterViewChecked {
       'alu-74181.json': alu74181Example,
       'latch-memory.json': latchMemoryExample,
       'counter.json': counterExample,
-      'program-asm.json': somaCompletoExample,
+      'cpu-fibonacci.json': fibonacciExample,
     };
     return Promise.resolve(examples[file]).then((value) => {
         if (value === undefined) throw new Error(`Unknown example: ${file}`);
