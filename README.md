@@ -29,6 +29,7 @@ deployment source. The published app is available at:
 ```bash
 npm run build
 npm test
+npm run test:optimizer   # node --test for src/app/optimizer
 ```
 
 The editor lets you assemble circuits, connect terminals, and test basic
@@ -39,6 +40,31 @@ The workbench is 5600 by 3400 units; scroll in either direction to reach the
 rest of the canvas. The fit button moves the view to the circuit's components.
 The **Clock** is a periodic two-terminal pulse generator. Select it to adjust
 its interval with the slider from 100 ms to 5000 ms.
+
+## Circuits from a truth table
+
+**File > From truth table…** takes a truth table as CSV and replaces the circuit with the
+smallest relay circuit that computes it: switches for the inputs, SPDT relays, and lamps
+for the outputs. A `|` column separates inputs from outputs:
+
+```csv
+a,b,c,|,cout,sum
+0,0,0,|,0,0
+0,0,1,|,0,1
+...
+```
+
+The same search runs from the command line, prints the circuit, and prints a link that
+opens it in the editor (the circuit travels after `#` in the link, so nothing is uploaded):
+
+```bash
+npm run optimize -- tools/examples/full-adder.csv
+```
+
+The search ([src/app/optimizer/](src/app/optimizer/)) is exact: it proves the result is the
+minimum for its relay model (SPLIT: COM in, NC and NO out; MUX: NC and NO in, COM out). That
+only scales to small tables, about 3 inputs and 2 outputs; larger ones stop at a memory or
+state limit without a circuit.
 
 ## Reusable components
 

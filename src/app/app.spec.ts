@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { App } from './app';
+import { By } from '@angular/platform-browser';
+import { TruthTableDialog } from './truth-table-dialog';
 import aluExample from '../../public/alu.json';
 
 describe('App', () => {
@@ -91,6 +93,9 @@ describe('App', () => {
     ];
     return { fixture, app, switchItem: app.components[1], relay: app.components[2], lamp: app.components[3] };
   };
+
+  /** Every component id: the selection the custom component dialog starts with. */
+  const everyComponent = (app: App) => new Set(app.components.map((item) => item.id));
 
   const addMarkers = (
     app: App,
@@ -339,7 +344,7 @@ describe('App', () => {
     app.handleTerminal(new MouseEvent('click'), outputArray, 'group:input:bus');
     app.projectName = 'Complex';
     app.openCustomEditor();
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, everyComponent(app));
     expect(app.customLibrary).toHaveLength(1);
     const definition = app.customLibrary[0];
     expect(definition.ports).toHaveLength(6);
@@ -426,11 +431,11 @@ describe('App', () => {
     app.openArrayEditor('input');
     app.addArrayComponent();
     app.openCustomEditor();
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, everyComponent(app));
     expect(app.customLibrary).toHaveLength(0);
     expect(app.toastMessage).toContain('distinct');
     app.components[1].label = 'Other';
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, everyComponent(app));
     expect(app.customLibrary).toHaveLength(1);
     fixture.destroy();
   });
@@ -695,7 +700,7 @@ describe('App', () => {
     expect(app.hiddenConnection(app.wires[2])).toBe(false);
     expect(app.wirePath(app.wires[2])).toContain('M ');
     app.openCustomEditor();
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, everyComponent(app));
     const parent = app.customLibrary.find((entry) => entry.id !== definition.id)!;
     expect(parent.wires[0].to.side).toBe('port-0');
     const restored = TestBed.createComponent(App);
@@ -870,11 +875,11 @@ describe('App', () => {
     app.components[1].groupName = 's';
     app.components[1].groupIndex = 0;
     app.openCustomEditor();
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, everyComponent(app));
     expect(app.customLibrary).toHaveLength(0);
     expect(app.toastMessage).toContain('unique');
     app.components[1].groupIndex = 1;
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, everyComponent(app));
     expect(app.customLibrary).toHaveLength(1);
     expect(app.customLibrary[0].components.map((item) => item.groupIndex)).toEqual([0, 1]);
     fixture.destroy();
@@ -1500,12 +1505,10 @@ describe('App', () => {
       { side: 'NO', direction: 'output', name: 'F' },
     ]);
     app.openCustomEditor();
-    app.customSelection = new Set(['r']);
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, new Set(['r']));
     expect(app.customLibrary).toHaveLength(0);
     expect(app.toastMessage).toContain('Input or Output');
-    app.customSelection.add(markers[1]);
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, new Set(['r', markers[1]]));
     expect(app.customLibrary[0].ports.map((port) => port.name)).toEqual(['F']);
     expect(app.customLibrary[0].wires.map((wire) => wire.id)).toEqual(['wire-marker-1']);
   });
@@ -1548,8 +1551,7 @@ describe('App', () => {
       return outside;
     });
     boxed.openCustomEditor();
-    boxed.customSelection = new Set([...internal, ...markerIds]);
-    boxed.saveCustomComponent();
+    boxed.saveCustomComponent(boxed.projectName, new Set([...internal, ...markerIds]));
     const definition = boxed.customLibrary[0];
     expect(definition.ports).toHaveLength(crossings.length);
     boxed.components = boxed.components.filter((item) => !internal.has(item.id) && !markerIds.includes(item.id));
@@ -1585,9 +1587,7 @@ describe('App', () => {
     ]);
     fixture.detectChanges();
     app.openCustomEditor();
-    app.customSelection = new Set(['r', 'l', ...markers]);
-    app.customName = 'Relay module';
-    app.saveCustomComponent();
+    app.saveCustomComponent('Relay module', new Set(['r', 'l', ...markers]));
     expect(app.customLibrary[0].components.map((item) => item.id)).toEqual(['r', 'l', ...markers]);
     expect(app.customLibrary[0].wires.map((wire) => wire.id)).toEqual(['w5', 'wire-marker-0', 'wire-marker-1']);
     expect(app.customLibrary[0].ports.map((port) => [port.name, port.direction])).toEqual([
@@ -1707,8 +1707,7 @@ describe('App', () => {
       { side: 'A2', direction: 'input', name: 'A2' },
     ]);
     app.openCustomEditor();
-    app.customSelection = new Set(['r', ...markers]);
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, new Set(['r', ...markers]));
     const definition = app.customLibrary[0];
     const port = (name: string) => definition.ports.find((entry) => entry.name === name)!.id;
     app.components = app.components.filter((item) => item.id === 'b' || item.id === 's' || item.id === 'l');
@@ -1762,8 +1761,7 @@ describe('App', () => {
       { side: 'right', direction: 'output', name: 'Clock out' },
     ]);
     app.openCustomEditor();
-    app.customSelection = new Set(['clock', ...markers]);
-    app.saveCustomComponent();
+    app.saveCustomComponent(app.projectName, new Set(['clock', ...markers]));
     const definition = app.customLibrary[0];
     app.components = app.components.filter((item) => item.id === 'b' || item.id === 'l');
     app.wires = [];
@@ -1776,9 +1774,7 @@ describe('App', () => {
       { side: right, direction: 'output', name: 'Nested out' },
     ], 'outer');
     app.openCustomEditor();
-    app.customSelection = new Set([inner.id, ...outerMarkers]);
-    app.customName = 'Nested clock';
-    app.saveCustomComponent();
+    app.saveCustomComponent('Nested clock', new Set([inner.id, ...outerMarkers]));
     const outer = app.customLibrary[1];
     app.deleteSelection();
     app.addCustomComponent(outer);
@@ -2038,6 +2034,124 @@ describe('App', () => {
     expect(outputs).toEqual(['sum', 'cout']);
   });
 
+  it('loads the relay-and-lamp example, and the switch lights the lamp through the relay', async () => {
+    const app = TestBed.createComponent(App).componentInstance;
+    await app.fetchExample('relay-lamp.json');
+    expect(app.toastMessage).not.toContain('could not');
+    expect(app.components.map((item) => item.type)).toEqual(['battery', 'switch', 'relay_spdt', 'lamp']);
+    vi.useFakeTimers();
+    const lamp = app.components.find((item) => item.type === 'lamp')!;
+    app.runSimulation();
+    expect(lamp.energized).toBe(false);
+    app.toggleSwitch(app.components.find((item) => item.type === 'switch')!);
+    vi.advanceTimersByTime(20);
+    expect(lamp.energized).toBe(true);
+  });
+
+  describe('File > From truth table', () => {
+    afterEach(() => vi.useRealTimers());
+
+    // The exact search takes a few seconds, more while other spec files run in parallel.
+    it('replaces the circuit with the minimal relay circuit and it simulates the table', () => {
+      vi.useFakeTimers();
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const app = fixture.componentInstance;
+      app.truthTableOpen = true;
+      (app as unknown as { changeDetector: { markForCheck(): void } }).changeDetector.markForCheck();
+      fixture.detectChanges();
+      const dialog = fixture.debugElement.query(By.directive(TruthTableDialog)).componentInstance as TruthTableDialog;
+      dialog.generate();
+      expect(dialog.busy).toBe(true);
+      vi.advanceTimersByTime(50);
+      expect([app.truthTableOpen, dialog.busy, dialog.error]).toEqual([false, false, '']);
+      expect(app.components.filter((item) => item.type === 'relay_spdt').length).toBe(5);
+      expect(app.toastMessage).toContain('5 relays, the proven minimum');
+      app.runSimulation();
+      const byLabel = (label: string) => app.components.find((item) => item.label === label)!;
+      app.toggleSwitch(byLabel('a'));
+      app.toggleSwitch(byLabel('b'));
+      vi.advanceTimersByTime(1000);
+      expect([byLabel('cout').energized, byLabel('sum').energized]).toEqual([true, false]);
+      app.runSimulation();
+      fixture.destroy();
+    }, 20_000);
+
+    it('keeps the dialog and the current circuit when the table is invalid', () => {
+      vi.useFakeTimers();
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const app = fixture.componentInstance;
+      const before = app.components.length;
+      app.truthTableOpen = true;
+      app.truthTableText = 'a,b\n0,1';
+      (app as unknown as { changeDetector: { markForCheck(): void } }).changeDetector.markForCheck();
+      fixture.detectChanges();
+      const dialog = fixture.debugElement.query(By.directive(TruthTableDialog)).componentInstance as TruthTableDialog;
+      dialog.generate();
+      vi.advanceTimersByTime(50);
+      expect(app.truthTableOpen).toBe(true);
+      expect(dialog.error).toContain('"|" column');
+      expect(app.components.length).toBe(before);
+      fixture.destroy();
+    });
+  });
+
+  describe('?example= in the URL', () => {
+    const original = location.href;
+    afterEach(() => history.replaceState(null, '', original));
+
+    it('loads the named example on start', async () => {
+      history.replaceState(null, '', '/editor/?example=latch-memory');
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(fixture.componentInstance.projectName).toBe('Latch memory');
+      fixture.destroy();
+    });
+
+    it('keeps the restored project and shows a toast for an unknown name', async () => {
+      localStorage.setItem('rele-lab-project', JSON.stringify((await import('../../public/relay-lamp.json')).default));
+      history.replaceState(null, '', '/editor/?example=nope');
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      const app = fixture.componentInstance;
+      expect(app.projectName).toBe('Relay and lamp');
+      expect(app.toastMessage).toContain('could not be loaded');
+      expect(JSON.parse(localStorage.getItem('rele-lab-project')!).name).toBe('Relay and lamp');
+      fixture.destroy();
+    });
+
+    it('opens a #circuit= link from npm run optimize, arranges it and drops the fragment', async () => {
+      const project = (await import('../../public/relay-lamp.json')).default;
+      const json = JSON.stringify({ ...project, name: 'Relé ⚡', components: project.components.map((item) => ({ ...item, x: 0, y: 0 })) });
+      const base64url = btoa(String.fromCharCode(...new TextEncoder().encode(json)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      history.replaceState(null, '', `/editor/#circuit=${base64url}`);
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const app = fixture.componentInstance;
+      expect(app.projectName).toBe('Relé ⚡');
+      expect(app.components.length).toBe(project.components.length);
+      expect(new Set(app.components.map((item) => `${item.x},${item.y}`)).size).toBe(project.components.length);
+      expect(location.hash).toBe('');
+      fixture.destroy();
+    });
+
+    it('keeps the restored project and shows a toast for a broken #circuit= link', () => {
+      localStorage.setItem('rele-lab-project', JSON.stringify({ version: 1, name: 'Mine', components: [], wires: [] }));
+      history.replaceState(null, '', '/editor/#circuit=bm90LWpzb24');
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const app = fixture.componentInstance;
+      expect(app.projectName).toBe('Mine');
+      expect(app.toastMessage).toContain('could not be read');
+      fixture.destroy();
+    });
+  });
+
   it('loads the MUX/SPLIT logic example with its five outputs', async () => {
     const app = TestBed.createComponent(App).componentInstance;
     await app.fetchExample('logic-gates.json');
@@ -2075,13 +2189,13 @@ describe('App', () => {
     examplesButton.click();
     fixture.detectChanges();
     const entries = [...fixture.nativeElement.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent.trim());
-    expect(entries).toEqual(['Logic gates', 'Full adder', 'ALU 74181', 'Latch memory', 'Counter', 'Program ASM']);
+    expect(entries).toEqual(['Logic gates', 'Full adder', 'ALU 74181', 'Latch memory', 'Counter', 'CPU Fibonacci']);
   });
 
-  it('loads the program-asm example with its byte memory, program counter, control unit and display', async () => {
+  it('loads the CPU Fibonacci example with its byte memory, program counter, control unit and display', async () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
-    await app.fetchExample('program-asm.json');
+    await app.fetchExample('cpu-fibonacci.json');
     const labels = app.components.map((item) => item.label);
     expect(labels).toEqual(expect.arrayContaining(['program counter', 'control unit', 'display C', 'D', 'D bus control', 'C = 0']));
     for (const inside of ['PC', 'PC+1', 'PC incrementer', 'IR', 'memory -> IR', 'dobledabble c', '7-segment-decoder-lib']) expect(labels).not.toContain(inside);

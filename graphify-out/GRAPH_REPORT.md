@@ -1,160 +1,184 @@
-# Graph Report - relay-sim  (2026-12-20)
+# Graph Report - relay-sim  (2026-12-21)
 
 ## Corpus Check
-- 75 files · ~401,692 words
+- 20 files · ~405,584 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 29 file(s) not represented in the graph (top: .zip 7, (none) 5, .asm 4)
-- WARNING: 29 of 104 files seen (28%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 564 nodes · 1067 edges · 25 communities (17 shown, 8 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 41 edges (avg confidence: 0.86)
-- Token cost: 81,608 input · 0 output
+- 586 nodes · 1128 edges · 34 communities (20 shown, 14 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 46 edges (avg confidence: 0.89)
+- Token cost: 73,510 input · 0 output
 
 ## Community Hubs (Navigation)
-- Auto-Arrange Layout
-- Project Load & Custom Pins
-- App Component UI State
-- KiCad Python Tooling
+- Relay Optimizer Search
+- Truth Table Optimizer CLI
+- Custom & Array Components
+- NPM Dependencies
+- App Component State
 - Angular Build Config
-- Circuit Model & Examples
-- Assembler (asm.mjs)
-- Editor Features (Docs)
-- GitHub Pages Deploy
+- Bundled Circuit Examples
+- Pages Deploy Workflow
 - CPU Hardware Generator
-- Simulation Engine
-- Dev Dependencies
-- Program ASM CPU (Docs)
-- Power & Input Connections
-- Wire Routing
-- Angular Bootstrap
-- Runtime Dependencies
-- npm Scripts
-- Save & Export
-- Simulation Netlist
-- Relay Top-View Footprint
+- Wire Routing Geometry
+- Assembler & ALU
+- Arrange Layout
+- Editor Features (README)
+- Landing Example Cards
+- Simulation Core
+- Optimizer Types
+- Landing Page Spec
+- Simulation Run & Clocks
+- Program ASM CPU
+- Landing Component
+- Relay Model & Workbench UI
+- Truth Table Feature
+- Wire Rendering
+- Relay Top View
+- Editor Constant
+- Index Host Page
 
 ## God Nodes (most connected - your core abstractions)
-1. `App` - 194 edges
-2. `Definition` - 15 edges
-3. `build()` - 14 edges
-4. `main()` - 11 edges
-5. `scripts` - 9 edges
-6. `schematic()` - 9 edges
-7. `main()` - 9 edges
-8. `relay-sim` - 7 edges
-9. `memoryDefinition()` - 7 edges
-10. `registerDefinition()` - 7 edges
+1. `App` - 197 edges
+2. `optimizeRelayCircuit()` - 19 edges
+3. `Definition` - 15 edges
+4. `build()` - 14 edges
+5. `validateRelayCircuit()` - 12 edges
+6. `scripts` - 11 edges
+7. `searchRestricted()` - 11 edges
+8. `toRelaySim()` - 9 edges
+9. `searchFinalLayer()` - 8 edges
+10. `Landing component (src/app/landing.ts)` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Component sidebar (library, arrays, custom components, tools)` --implements--> `Reusable custom components (Create from circuit)`  [INFERRED]
+- `Start with an example cards (relay-lamp, logic-gates, latch-memory, counter)` --semantically_similar_to--> `Examples menu (fetchExample calls)`  [INFERRED] [semantically similar]
+  spec/SPEC-landing-page.md → src/app/app.html
+- `Examples menu (fetchExample calls)` --conceptually_related_to--> `No CPU / computer mention on landing page`  [AMBIGUOUS]
+  src/app/app.html → spec/SPEC-landing-page.md
+- `Create custom component dialog (saveCustomComponent)` --implements--> `Create from circuit (custom components)`  [INFERRED]
   src/app/app.html → README.md
-- `Create custom component dialog` --implements--> `Reusable custom components (Create from circuit)`  [INFERRED]
+- `Examples menu (fetchExample calls)` --implements--> `Examples menu`  [INFERRED]
   src/app/app.html → README.md
-- `Relay multiplexer tree (mux 16:1) for memory` --conceptually_related_to--> `Buffer relays`  [INFERRED]
-  README.md → spec/SPEC-fan-out-buffers.md
-- `Topbar (File/Examples menus, Save, Simulate)` --implements--> `Relay Lab (relay circuit editor)`  [INFERRED]
-  src/app/app.html → README.md
-- `Properties inspector` --implements--> `Clock pulse generator`  [INFERRED]
-  src/app/app.html → README.md
+- `Landing component (src/app/landing.ts)` --references--> `Relay timing (20 ms actuate / 10 ms release) and Delay multiplier`  [EXTRACTED]
+  spec/SPEC-landing-page.md → README.md
 
 ## Import Cycles
 - None detected.
 
 ## Hyperedges (group relationships)
-- **Program ASM CPU datapath and control** — readme_program_asm_cpu, readme_mux_16_1, readme_registers_abcd, readme_alu_74181, readme_carry_register, readme_zero_flag, readme_instruction_decoder, readme_steps_lib_microcode [EXTRACTED 1.00]
-- **Relay top-view feature: spec → plan → todo** — spec_spec_relay_top_view_spec, tasks_plan_relay_top_view_plan, tasks_todo_relay_top_view_todo, tasks_plan_pin_exit_point, tasks_plan_srd_pads_mm [EXTRACTED 1.00]
-- **Terminal grouping feature across docs and UI** — readme_terminal_groups, readme_input_output_lamp_arrays, src_app_app_group_member_dialog, src_app_app_array_editor_dialog, src_app_app_inspector [INFERRED 0.85]
+- **Landing page ordered task sequence T1-T5** — tasks_todo_t1_open_example_from_url, tasks_todo_t2_relay_lamp_example, tasks_todo_t3_landing_component_main_ts, tasks_todo_t4_serve_editor_github_pages, tasks_todo_t5_regression_and_release [EXTRACTED 1.00]
+- **Program ASM CPU architecture** — readme_program_asm, readme_mux_16_1_memory, readme_instruction_set, readme_alu_74181, readme_carry_zero_flags, readme_instruction_decoder_steps [EXTRACTED 1.00]
+- **Program ASM toolchain (assembler + hardware generator)** — readme_assembler, readme_hardware_generator, readme_program_asm [EXTRACTED 1.00]
+- **Landing card to editor example load flow** — spec_spec_landing_page_example_cards, spec_spec_landing_page_example_query_param, src_app_app_fetchexample, src_app_app_toast [INFERRED 0.85]
 
-## Communities (25 total, 8 thin omitted)
+## Communities (34 total, 14 thin omitted)
 
-### Community 0 - "Auto-Arrange Layout"
-Cohesion: 0.05
-Nodes (11): fits(), groupFits(), height(), positions(), score(), endpoint(), cost(), isCoil() (+3 more)
+### Community 0 - "Relay Optimizer Search"
+Cohesion: 0.06
+Nodes (11): validEndpoint(), endpoint(), cost(), isCoil(), pinFor(), connectedToBattery(), groupFor(), groupsMatch() (+3 more)
 
-### Community 1 - "Project Load & Custom Pins"
-Cohesion: 0.09
-Nodes (12): validEndpoint(), groupFor(), validEndpoint(), resolve(), register(), groupsMatch(), key(), containsTarget() (+4 more)
+### Community 1 - "Truth Table Optimizer CLI"
+Cohesion: 0.10
+Nodes (36): normalizeCoilRestrictions(), parseTruthTable(), addSorted(), findOperationProducingTargets(), formatSolution(), fullMaskForLength(), hasAll(), makeInitialSignals() (+28 more)
 
-### Community 3 - "KiCad Python Tooling"
-Cohesion: 0.12
-Nodes (17): forbid_front_copper(), main(), mm(), net_classes(), placement(), read_netlist(), apply(), arrangement() (+9 more)
+### Community 2 - "Custom & Array Components"
+Cohesion: 0.08
+Nodes (11): validEndpoint(), resolve(), register(), key(), containsTarget(), hasConnectedRemovedPort(), matches(), updateComponents() (+3 more)
 
-### Community 4 - "Angular Build Config"
+### Community 3 - "NPM Dependencies"
+Cohesion: 0.06
+Nodes (42): dependencies, @angular/common@^22.3.0, @angular/compiler@^22.3.0, @angular/core@^22.3.0, @angular/platform-browser@^22.3.0, rxjs@~7.8.0, tslib@^2.3.0, devDependencies (+34 more)
+
+### Community 5 - "Angular Build Config"
 Cohesion: 0.06
 Nodes (37): build, serve, test, builder, configurations, defaultConfiguration, options, cli (+29 more)
 
-### Community 5 - "Circuit Model & Examples"
+### Community 6 - "Bundled Circuit Examples"
 Cohesion: 0.05
 Nodes (31): Bounds, CircuitComponent, CircuitEdge, CircuitTab, CircuitTabState, CircuitWire, COMPONENT_ARTWORK, ComponentType (+23 more)
 
-### Community 6 - "Assembler (asm.mjs)"
-Cohesion: 0.08
-Nodes (26): alu(), ALU_OPERATIONS, assemble(), CARRY_OPERATIONS, JUMPS, MEMORY_BYTES, parse(), parseNumber() (+18 more)
-
-### Community 7 - "Editor Features (Docs)"
-Cohesion: 0.08
-Nodes (31): Arrange (automatic layout), Clock pulse generator, Edit definition in tabs, Circuit file format version 2 (definitions, customId, root/roots), GitHub Pages deployment workflow, Input / Output / Lamp arrays, Input and Output markers, Battery power markers (+/-) and input name markers (+23 more)
-
-### Community 8 - "GitHub Pages Deploy"
+### Community 7 - "Pages Deploy Workflow"
 Cohesion: 0.07
 Nodes (31): runs-on, steps, concurrency, cancel-in-progress, group, environment, needs, runs-on (+23 more)
 
-### Community 9 - "CPU Hardware Generator"
+### Community 8 - "CPU Hardware Generator"
 Cohesion: 0.21
 Nodes (20): ALU_IN, aluFunctionDefinition(), arrayUpTo(), build(), BUS_CONTROL, decoderDefinition(), Definition, incrementerDefinition() (+12 more)
 
-### Community 11 - "Simulation Engine"
-Cohesion: 0.13
-Nodes (5): isLoadEnergized(), join(), root(), expand(), scheduleToggle()
+### Community 9 - "Wire Routing Geometry"
+Cohesion: 0.10
+Nodes (6): blocks(), closeToSegment(), intersects(), nearOtherNet(), congestion(), firstLine()
 
-### Community 12 - "Dev Dependencies"
+### Community 10 - "Assembler & ALU"
 Cohesion: 0.14
-Nodes (19): devDependencies, @angular/build@^22.3.0, @angular/cli@^22.3.0, @angular/compiler-cli@^22.3.0, jsdom@^31.0.0, prettier@^3.8.1, typescript@~6.0.2, vitest@^5.0.0 (+11 more)
+Nodes (12): alu(), ALU_OPERATIONS, assemble(), CARRY_OPERATIONS, JUMPS, MEMORY_BYTES, parse(), parseNumber() (+4 more)
 
-### Community 13 - "Program ASM CPU (Docs)"
-Cohesion: 0.15
-Nodes (14): 74181 ALU, Assembler (npm run asm), Carry register, Hardware generator (tools/build-cpu.mjs), Instruction decoder, Program ASM instruction set (halt, clc/sec, jumps, alu, load), Program ASM stored-program 8-bit relay computer, Registers A, B, C, D (+6 more)
+### Community 11 - "Arrange Layout"
+Cohesion: 0.17
+Nodes (5): fits(), groupFits(), height(), positions(), score()
 
-### Community 16 - "Wire Routing"
+### Community 12 - "Editor Features (README)"
+Cohesion: 0.18
+Nodes (13): Clock pulse generator, Create from circuit (custom components), Edit definition tabs, Circuit file format version 2 (definitions, customId, root, roots), Input / Output / Lamp arrays, Input / Output markers, Terminal group / Group index, Array editor dialog (+5 more)
+
+### Community 13 - "Landing Example Cards"
 Cohesion: 0.22
-Nodes (4): blocks(), closeToSegment(), intersects(), nearOtherNet()
+Nodes (11): Start with an example cards (relay-lamp, logic-gates, latch-memory, counter), editor/?example=<name> URL, relay-lamp.json example (new), Examples menu (fetchExample calls), fetchExample(), Toast message, Todo: Landing page, T1: Open an example from the URL (done) (+3 more)
 
-### Community 18 - "Angular Bootstrap"
-Cohesion: 0.22
-Nodes (5): @angular/core@^22.3.0, @angular/platform-browser@^22.3.0, @angular/core, @angular/platform-browser, appConfig
+### Community 15 - "Simulation Core"
+Cohesion: 0.27
+Nodes (3): isLoadEnergized(), join(), root()
 
-### Community 19 - "Runtime Dependencies"
-Cohesion: 0.22
-Nodes (9): dependencies, @angular/common@^22.3.0, @angular/compiler@^22.3.0, rxjs@~7.8.0, tslib@^2.3.0, @angular/common, @angular/compiler, rxjs (+1 more)
+### Community 16 - "Optimizer Types"
+Cohesion: 0.20
+Nodes (9): Bit, CoilRestrictions, OptimizeOptions, RelayCircuit, RelayOperation, SearchResult, SearchStats, SignalMask (+1 more)
 
-### Community 20 - "npm Scripts"
-Cohesion: 0.22
-Nodes (9): scripts, asm, build, build:cpu, layout:asm, ng, start, test (+1 more)
+### Community 17 - "Landing Page Spec"
+Cohesion: 0.25
+Nodes (8): GitHub Pages deployment (deploy-pages.yml), Relay Lab, Landing accessibility requirements (real <a>, h1/h2/h3, stacked cards on phone), Landing component (src/app/landing.ts), Spec: Landing page, Landing page testing plan, App editor template (app.html), T3: Landing component and page choice in main.ts (done)
 
-### Community 23 - "Simulation Netlist"
-Cohesion: 0.60
-Nodes (3): join(), net(), root()
+### Community 20 - "Program ASM CPU"
+Cohesion: 0.32
+Nodes (7): ALU 74181, Assembler (npm run asm), Carry and Zero flag registers, Examples menu, Hardware generator (tools/build-cpu.mjs), Program ASM instruction set (halt, clc/sec, jumps, alu, load), Program ASM stored-program relay computer
+
+### Community 21 - "Landing Component"
+Cohesion: 0.43
+Nodes (3): @angular/core, appConfig, Landing
+
+### Community 24 - "Relay Model & Workbench UI"
+Cohesion: 0.33
+Nodes (6): Arrange layout, Battery +/- and Input name connection markers, Relay timing (20 ms actuate / 10 ms release) and Delay multiplier, SPDT relay (A1/A2 coil, 11 COM, 12 NC, 14 NO), Component rendering (terminals, power/input markers, seven-segment, lamp array), Workbench toolbar (undo, clear, Arrange, Delay, zoom, fit)
+
+### Community 25 - "Truth Table Feature"
+Cohesion: 0.33
+Nodes (4): npm run optimize (tools/optimize.mjs), SPLIT / MUX relay model, File menu (New, Import, From truth table…), Truth table dialog (generateFromTruthTable)
+
+## Ambiguous Edges - Review These
+- `No CPU / computer mention on landing page` → `Examples menu (fetchExample calls)`  [AMBIGUOUS]
+  src/app/app.html · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **15 isolated node(s):** `GitHub Pages deployment workflow`, `Circuit file format version 2 (definitions, customId, root/roots)`, `Zero flag (C = 0 relay chain)`, `Assembler (npm run asm)`, `Relay timing and Delay multiplier` (+10 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 203 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **18 isolated node(s):** `T4: Serve /editor/ on GitHub Pages (done)`, `T5: Regression and release (open)`, `index.html app-root host page`, `RELAY_SIM_EDITOR`, `GitHub Pages deployment (deploy-pages.yml)` (+13 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 206 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `App` connect `App Component UI State` to `Auto-Arrange Layout`, `Project Load & Custom Pins`, `Circuit Model & Examples`, `Component Creation & Arrays`, `Simulation Engine`, `Power & Input Connections`, `Circuit Tabs & Definitions`, `Wire Routing`, `Pointer & Keyboard Input`, `Angular Bootstrap`, `Relay Timing & Sound`, `Save & Export`, `Simulation Netlist`?**
-  _High betweenness centrality (0.323) - this node is a cross-community bridge._
-- **What connects `GitHub Pages deployment workflow`, `Circuit file format version 2 (definitions, customId, root/roots)`, `Zero flag (C = 0 relay chain)` to the rest of the system?**
-  _15 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Auto-Arrange Layout` be split into smaller, more focused modules?**
-  _Cohesion score 0.05387205387205387 - nodes in this community are weakly interconnected._
-- **Why does `@angular/core` connect `Angular Bootstrap` to `Circuit Model & Examples`, `Dev Dependencies`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
-- **Should `Project Load & Custom Pins` be split into smaller, more focused modules?**
-  _Cohesion score 0.09178743961352658 - nodes in this community are weakly interconnected._
-- **Why does `@angular/platform-browser` connect `Angular Bootstrap` to `Circuit Model & Examples`, `Dev Dependencies`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
-- **Should `App Component UI State` be split into smaller, more focused modules?**
-  _Cohesion score 0.057692307692307696 - nodes in this community are weakly interconnected._
+- **Why does `App` connect `App Component State` to `Relay Optimizer Search`, `Truth Table Optimizer CLI`, `Custom & Array Components`, `Bundled Circuit Examples`, `Wire Routing Geometry`, `Arrange Layout`, `Circuit Tabs & Reset`, `Simulation Core`, `Relay Timing Engine`, `Simulation Run & Clocks`, `Landing Component`, `Pointer & Terminal Drag`, `Keyboard & Save Actions`, `App Spec Examples`, `Component Creation`, `Layout Change Detection`, `Trusted HTML`?**
+  _High betweenness centrality (0.445) - this node is a cross-community bridge._
+- **What connects `T4: Serve /editor/ on GitHub Pages (done)`, `T5: Regression and release (open)`, `index.html app-root host page` to the rest of the system?**
+  _18 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Relay Optimizer Search` be split into smaller, more focused modules?**
+  _Cohesion score 0.05792349726775956 - nodes in this community are weakly interconnected._
+- **Why does `optimizeRelayCircuit()` connect `Truth Table Optimizer CLI` to `Bundled Circuit Examples`?**
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
+- **Should `Truth Table Optimizer CLI` be split into smaller, more focused modules?**
+  _Cohesion score 0.10014513788098693 - nodes in this community are weakly interconnected._
+- **Why does `@angular/core` connect `Landing Component` to `NPM Dependencies`, `Bundled Circuit Examples`, `App Spec Examples`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+
+### Low-confidence Hints
+_AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
+
+- **What is the exact relationship between `No CPU / computer mention on landing page` and `Examples menu (fetchExample calls)`?**
+  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._

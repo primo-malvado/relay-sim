@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "Relay and lamp",
+  "relayDelayMultiplier": 1,
+  "components": [
+    { "id": "c-1", "type": "battery", "x": 42, "y": 210, "label": "5 V", "on": false, "energized": false, "rotation": 0 },
+    { "id": "c-2", "type": "switch", "x": 60, "y": 420, "label": "switch", "on": false, "energized": false, "rotation": 0 },
+    { "id": "c-3", "type": "relay_spdt", "x": 420, "y": 380, "label": "relay", "on": false, "energized": false, "rotation": 0 },
+    { "id": "c-4", "type": "lamp", "x": 700, "y": 380, "label": "lamp", "on": false, "energized": false, "rotation": 0 }
+  ],
+  "wires": [
+    { "id": "w-1", "from": { "id": "c-1", "side": "right" }, "to": { "id": "c-2", "side": "left" }, "energized": false },
+    { "id": "w-2", "from": { "id": "c-2", "side": "right" }, "to": { "id": "c-3", "side": "A1" }, "energized": false },
+    { "id": "w-3", "from": { "id": "c-3", "side": "A2" }, "to": { "id": "c-1", "side": "left" }, "energized": false },
+    { "id": "w-4", "from": { "id": "c-1", "side": "right" }, "to": { "id": "c-3", "side": "COM" }, "energized": false },
+    { "id": "w-5", "from": { "id": "c-3", "side": "NO" }, "to": { "id": "c-4", "side": "left" }, "energized": false },
+    { "id": "w-6", "from": { "id": "c-4", "side": "right" }, "to": { "id": "c-1", "side": "left" }, "energized": false }
+  ]
+}

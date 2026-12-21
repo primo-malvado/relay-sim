@@ -9,7 +9,9 @@
     "test": "ng test",
     "asm": "node tools/asm.mjs",
     "build:cpu": "node tools/build-cpu.mjs",
-    "layout:asm": "node tools/layout-asm.mjs"
+    "layout:asm": "node tools/layout-asm.mjs",
+    "optimize": "node tools/optimize.mjs",
+    "test:optimizer": "node --test \"src/app/optimizer/*.test.mjs\""
   },
   "private": true,
   "packageManager": "npm@10.9.9",

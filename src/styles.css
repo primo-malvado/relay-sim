@@ -229,6 +229,7 @@
       width: 100%; height: 34px; padding: 0 9px; border: 1px solid #dfe4ec; border-radius: 6px; outline: none;
       color: #354158; background: #fff; font-size: 11px;
     }
+    .text-input.truth-table-input { box-sizing: border-box; height: auto; padding: 8px 9px; font-family: ui-monospace, monospace; resize: vertical; }
     .text-input:focus { border-color: #7195ed; box-shadow: 0 0 0 2px rgb(49 105 232 / 10%); }
     .range-input { width: 100%; accent-color: #3169e8; cursor: pointer; }
     .range-scale { display: flex; justify-content: space-between; color: #98a2b3; font-size: 10px; }

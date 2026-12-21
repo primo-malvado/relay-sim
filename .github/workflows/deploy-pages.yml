@@ -33,6 +33,10 @@ jobs:
       - name: Build Angular app
         run: npm run build -- --base-href "/${{ github.event.repository.name }}/"
 
+      # Pages has no SPA fallback: give /editor/ its own copy of index.html (main.ts picks the editor there).
+      - name: Serve the editor at /editor/
+        run: mkdir -p dist/relay-sim/browser/editor && cp dist/relay-sim/browser/index.html dist/relay-sim/browser/editor/index.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
