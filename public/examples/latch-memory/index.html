@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>One bit of memory: a relay latch — Relay Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A single relay that holds itself on remembers a bit. Press set, press reset: the simplest relay memory, simulated in your browser.">
+  <link rel="canonical" href="https://primo-malvado.github.io/relay-sim/examples/latch-memory/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="One bit of memory: a relay latch">
+  <meta property="og:description" content="A single relay that holds itself on remembers a bit. Press set, press reset: the simplest relay memory, simulated in your browser.">
+  <meta property="og:url" content="https://primo-malvado.github.io/relay-sim/examples/latch-memory/">
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="../style.css">
+  <script data-goatcounter="https://relaylab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="../../">Relay Lab</a><a href="https://github.com/primo-malvado/relay-sim">GitHub</a></header>
+  <main>
+    <h1>One bit of memory: a relay latch</h1>
+    <p><a class="open" href="../../editor/?example=latch-memory">Open in the simulator</a></p>
+    <p>One relay, one lamp and two push buttons. Press <strong>set</strong> (normally open) and the relay pulls in; one of
+      its own contacts keeps its coil powered, so it stays on after you let go. Press <strong>reset</strong> (normally
+      closed) to break that path and the relay drops out.</p>
+      <h2>Why it matters</h2>
+      <p>This self-holding circuit is a bit of memory: the basic idea behind every register, including the four in the
+      <a href="../cpu-fibonacci/">relay computer</a>.</p>
+      <p>See also the <a href="../logic-gates/">relay logic gates</a> and the <a href="../counter/">counter</a>.</p>
+    <p><a class="open" href="../../editor/?example=latch-memory">Open in the simulator</a></p>
+    <nav aria-label="More examples">
+      <h2>More relay circuits</h2>
+      <ul>
+        <li><a href="../cpu-fibonacci/">An 8-bit relay computer that computes Fibonacci</a></li>
+        <li><a href="../alu-74181/">A 74181-style ALU bit made of relays</a></li>
+        <li><a href="../full-adder/">A relay full adder</a></li>
+        <li><a href="../counter/">A 4-bit binary counter made of relays</a></li>
+        <li><a href="../logic-gates/">Logic gates made of relays: AND, OR, NOR, XOR, NAND</a></li>
+      </ul>
+    </nav>
+  </main>
+</body>
+</html>

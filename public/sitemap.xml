@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://primo-malvado.github.io/relay-sim/</loc></url>
+  <url><loc>https://primo-malvado.github.io/relay-sim/examples/cpu-fibonacci/</loc></url>
+  <url><loc>https://primo-malvado.github.io/relay-sim/examples/alu-74181/</loc></url>
+  <url><loc>https://primo-malvado.github.io/relay-sim/examples/full-adder/</loc></url>
+  <url><loc>https://primo-malvado.github.io/relay-sim/examples/counter/</loc></url>
+  <url><loc>https://primo-malvado.github.io/relay-sim/examples/logic-gates/</loc></url>
+  <url><loc>https://primo-malvado.github.io/relay-sim/examples/latch-memory/</loc></url>
+</urlset>

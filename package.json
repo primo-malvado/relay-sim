@@ -11,6 +11,7 @@
     "build:cpu": "node tools/build-cpu.mjs",
     "layout:asm": "node tools/layout-asm.mjs",
     "optimize": "node tools/optimize.mjs",
+    "pages:examples": "node tools/example-pages.mjs",
     "test:optimizer": "node --test \"src/app/optimizer/*.test.mjs\""
   },
   "private": true,

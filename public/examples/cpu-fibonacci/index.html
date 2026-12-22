@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>An 8-bit relay computer that computes Fibonacci — Relay Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A working 8-bit CPU built from 761 simulated relays: ALU, registers, program counter, microcoded control unit and 32 bytes of switch memory. It runs a Fibonacci program in your browser.">
+  <link rel="canonical" href="https://primo-malvado.github.io/relay-sim/examples/cpu-fibonacci/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="An 8-bit relay computer that computes Fibonacci">
+  <meta property="og:description" content="A working 8-bit CPU built from 761 simulated relays: ALU, registers, program counter, microcoded control unit and 32 bytes of switch memory. It runs a Fibonacci program in your browser.">
+  <meta property="og:url" content="https://primo-malvado.github.io/relay-sim/examples/cpu-fibonacci/">
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="../style.css">
+  <script data-goatcounter="https://relaylab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="../../">Relay Lab</a><a href="https://github.com/primo-malvado/relay-sim">GitHub</a></header>
+  <main>
+    <h1>An 8-bit relay computer that computes Fibonacci</h1>
+    <p><a class="open" href="../../editor/?example=cpu-fibonacci">Open in the simulator</a></p>
+    <p>This is a complete computer made only of relays, switches and lamps. Open it, press the clock and watch it
+      run a program that prints the Fibonacci sequence on three 7-segment digits: 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233.
+      It stops when the next number no longer fits in 8 bits.</p>
+      <h2>What is inside</h2>
+      <ul>
+        <li><strong>761 relays</strong> once every sub-circuit is expanded.</li>
+        <li>An <strong>8-bit ALU</strong> (add, sub, inc, dec, and, or, xor, not) with carry and zero flags.</li>
+        <li>Four 8-bit registers, <strong>A, B, C and D</strong>, on a shared bus.</li>
+        <li>A <strong>5-bit program counter</strong> and an instruction decoder.</li>
+        <li>A <strong>microcoded control unit</strong> that steps each instruction through its phases.</li>
+        <li><strong>32 bytes of memory</strong> made of 256 switches: you can flip the bits of the program by hand.</li>
+        <li>A relay <strong>double dabble</strong> converter and 7-segment decoder that show register C in decimal.</li>
+      </ul>
+      <h2>The program</h2>
+<pre><code>        load b, 1       ; A = 0, B = 1
+loop:   add             ; C = A + B
+        load a, b       ; A = B
+        load b, c       ; B = C
+        jnc loop        ; repeat while the sum fits in 8 bits
+        load c, a       ; overflow: show the last number that fit
+        halt</code></pre>
+      <p>The instruction set has halt, clc/sec, jumps (jmp, jc, jnc, jz, jnz), the ALU operations and two forms of load.
+      The program is written in assembly and turned into switch positions by the assembler in the
+      <a href="https://github.com/primo-malvado/relay-sim">repository</a>.</p>
+      <h2>Built from smaller parts</h2>
+      <p>Every block is a custom component made from relays, and you can open each one in the editor. Start smaller with the
+      <a href="../full-adder/">full adder</a>, the <a href="../alu-74181/">ALU bit</a> and the <a href="../counter/">counter</a>.</p>
+    <p><a class="open" href="../../editor/?example=cpu-fibonacci">Open in the simulator</a></p>
+    <nav aria-label="More examples">
+      <h2>More relay circuits</h2>
+      <ul>
+        <li><a href="../alu-74181/">A 74181-style ALU bit made of relays</a></li>
+        <li><a href="../full-adder/">A relay full adder</a></li>
+        <li><a href="../counter/">A 4-bit binary counter made of relays</a></li>
+        <li><a href="../logic-gates/">Logic gates made of relays: AND, OR, NOR, XOR, NAND</a></li>
+        <li><a href="../latch-memory/">One bit of memory: a relay latch</a></li>
+      </ul>
+    </nav>
+  </main>
+</body>
+</html>

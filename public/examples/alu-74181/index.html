@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A 74181-style ALU bit made of relays — Relay Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="One bit of an arithmetic logic unit modelled on the 74181, built from 9 relays. Select the function with S0–S3 and M and watch the result and carry lamps.">
+  <link rel="canonical" href="https://primo-malvado.github.io/relay-sim/examples/alu-74181/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="A 74181-style ALU bit made of relays">
+  <meta property="og:description" content="One bit of an arithmetic logic unit modelled on the 74181, built from 9 relays. Select the function with S0–S3 and M and watch the result and carry lamps.">
+  <meta property="og:url" content="https://primo-malvado.github.io/relay-sim/examples/alu-74181/">
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="../style.css">
+  <script data-goatcounter="https://relaylab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="../../">Relay Lab</a><a href="https://github.com/primo-malvado/relay-sim">GitHub</a></header>
+  <main>
+    <h1>A 74181-style ALU bit made of relays</h1>
+    <p><a class="open" href="../../editor/?example=alu-74181">Open in the simulator</a></p>
+    <p>The 74181 was the classic ALU chip of the 1970s. This circuit builds one bit of an ALU in the same spirit from
+      <strong>9 relays</strong>: eight switches set the inputs, two lamps show the result.</p>
+      <h2>Inputs and outputs</h2>
+      <ul>
+        <li><strong>a</strong> and <strong>b</strong>: the two operand bits.</li>
+        <li><strong>c</strong>: the carry in.</li>
+        <li><strong>s0, s1, s2, s3</strong> and <strong>m</strong>: choose the function, with m selecting logic or arithmetic, as on the 74181.</li>
+        <li><strong>f</strong>: the result lamp. <strong>c_out</strong>: the carry out, for chaining bits into a wider ALU.</li>
+      </ul>
+      <p>Chain eight of these and you have the ALU of the <a href="../cpu-fibonacci/">8-bit relay computer</a>.
+      For the simplest arithmetic circuit, see the <a href="../full-adder/">full adder</a>.</p>
+    <p><a class="open" href="../../editor/?example=alu-74181">Open in the simulator</a></p>
+    <nav aria-label="More examples">
+      <h2>More relay circuits</h2>
+      <ul>
+        <li><a href="../cpu-fibonacci/">An 8-bit relay computer that computes Fibonacci</a></li>
+        <li><a href="../full-adder/">A relay full adder</a></li>
+        <li><a href="../counter/">A 4-bit binary counter made of relays</a></li>
+        <li><a href="../logic-gates/">Logic gates made of relays: AND, OR, NOR, XOR, NAND</a></li>
+        <li><a href="../latch-memory/">One bit of memory: a relay latch</a></li>
+      </ul>
+    </nav>
+  </main>
+</body>
+</html>

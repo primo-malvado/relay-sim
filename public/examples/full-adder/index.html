@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A relay full adder — Relay Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Add three bits with 5 relays: inputs a, b and carry in, outputs sum and carry out. Simulate the relay full adder in your browser.">
+  <link rel="canonical" href="https://primo-malvado.github.io/relay-sim/examples/full-adder/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="A relay full adder">
+  <meta property="og:description" content="Add three bits with 5 relays: inputs a, b and carry in, outputs sum and carry out. Simulate the relay full adder in your browser.">
+  <meta property="og:url" content="https://primo-malvado.github.io/relay-sim/examples/full-adder/">
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="../style.css">
+  <script data-goatcounter="https://relaylab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="../../">Relay Lab</a><a href="https://github.com/primo-malvado/relay-sim">GitHub</a></header>
+  <main>
+    <h1>A relay full adder</h1>
+    <p><a class="open" href="../../editor/?example=full-adder">Open in the simulator</a></p>
+    <p>A full adder adds three bits: <strong>a</strong>, <strong>b</strong> and a carry in <strong>c</strong>. It
+      outputs a <strong>sum</strong> bit and a <strong>carry out</strong>. This one uses <strong>5 relays</strong>,
+      three switches and two lamps.</p>
+      <h2>Try it</h2>
+      <p>Flip the switches and check the lamps against the truth table: the sum lamp lights when an odd number of inputs are on,
+      the carry lamp when at least two are on.</p>
+      <h2>Where it leads</h2>
+      <p>Chain full adders and you can add whole numbers. Add function selection and you get an
+      <a href="../alu-74181/">ALU bit</a>, the heart of the <a href="../cpu-fibonacci/">relay computer</a>.</p>
+    <p><a class="open" href="../../editor/?example=full-adder">Open in the simulator</a></p>
+    <nav aria-label="More examples">
+      <h2>More relay circuits</h2>
+      <ul>
+        <li><a href="../cpu-fibonacci/">An 8-bit relay computer that computes Fibonacci</a></li>
+        <li><a href="../alu-74181/">A 74181-style ALU bit made of relays</a></li>
+        <li><a href="../counter/">A 4-bit binary counter made of relays</a></li>
+        <li><a href="../logic-gates/">Logic gates made of relays: AND, OR, NOR, XOR, NAND</a></li>
+        <li><a href="../latch-memory/">One bit of memory: a relay latch</a></li>
+      </ul>
+    </nav>
+  </main>
+</body>
+</html>

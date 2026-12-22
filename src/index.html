@@ -1,13 +1,33 @@
 <!doctype html>
-<html lang="pt">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Relay Lab — Circuit editor</title>
+  <title>Relay Lab — Online relay circuit simulator</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Design and simulate relay circuits in your browser: logic gates, latches, counters, an ALU and a working relay computer. Free, nothing to install.">
+  <!-- /editor/ serves this same file, so both point Google at the landing page. -->
+  <link rel="canonical" href="https://primo-malvado.github.io/relay-sim/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Relay Lab — Online relay circuit simulator">
+  <meta property="og:description" content="Design and simulate relay circuits in your browser, from a single relay to a working relay computer.">
+  <meta property="og:url" content="https://primo-malvado.github.io/relay-sim/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Relay Lab",
+    "url": "https://primo-malvado.github.io/relay-sim/",
+    "description": "Online relay circuit editor and simulator with real relay timing, logic gates, memory, counters and a relay CPU.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any (web browser)",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "codeRepository": "https://github.com/primo-malvado/relay-sim"
+  }
+  </script>
   <!-- Cookieless visit and event counts (src/app/track.ts); skips localhost. -->
   <script data-goatcounter="https://relaylab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-  
 </head>
 <body>
   <app-root></app-root>

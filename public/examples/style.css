@@ -1,0 +1,12 @@
+/* Shared by the static example pages (tools/example-pages.mjs); colours match src/styles.css. */
+body { margin: 0; color: #172033; background: #f5f7fb; font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; justify-content: space-between; align-items: center; height: 62px; padding: 0 22px; background: #111827; }
+header a { color: #f5f7ff; text-decoration: none; }
+.brand { font-weight: 750; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 22px 64px; }
+h1 { font-size: 32px; line-height: 1.2; letter-spacing: -.5px; }
+h2 { margin-top: 32px; font-size: 20px; }
+a { color: #3169e8; }
+.open { display: inline-block; padding: 9px 16px; border-radius: 8px; color: #fff; background: #3169e8; font-weight: 600; text-decoration: none; }
+pre { overflow-x: auto; padding: 16px; border-radius: 8px; color: #e5e9f0; background: #111827; font-size: 14px; }
+nav { margin-top: 48px; padding-top: 8px; border-top: 1px solid #e5e9f0; }

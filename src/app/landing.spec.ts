@@ -10,9 +10,11 @@ describe('Landing', () => {
 
     expect(element.querySelectorAll('h1').length).toBe(1);
     expect(element.querySelectorAll('.features li').length).toBe(5);
-    // The features come before the examples, and the page never mentions the CPU.
+    // The features come before the examples, and the relay computer is featured.
     expect(element.querySelector('.features')!.compareDocumentPosition(element.querySelector('.steps')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(element.textContent).not.toMatch(/\bcpu\b|computer/i);
+    expect([...element.querySelectorAll('.featured a')].map((a) => a.getAttribute('href'))).toEqual([
+      'editor/?example=cpu-fibonacci', 'examples/cpu-fibonacci/',
+    ]);
     const steps = [...element.querySelectorAll('.step')];
     expect(steps.map((step) => step.querySelector('h3')?.textContent)).toEqual([
       'A relay switches a lamp', 'Logic gates from relays', 'Memory: a latch', 'A counter',

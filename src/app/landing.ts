@@ -16,6 +16,15 @@ import { track } from './track';
       <p class="intro">
         Relay Lab is a relay circuit editor and simulator. Nothing to install: open it, draw a circuit and run it.
       </p>
+      <section class="featured">
+        <h2>A whole computer made of relays</h2>
+        <p>An 8-bit CPU built from 761 simulated relays, with an ALU, four registers, a program counter, microcode and
+          32 bytes of switch memory. It runs a Fibonacci program and shows the result on 7-segment digits.</p>
+        <p class="featured-actions">
+          <a class="top-action primary" href="editor/?example=cpu-fibonacci" (click)="track('example-cpu-fibonacci')">Run the relay computer</a>
+          <a href="examples/cpu-fibonacci/">How it works</a>
+        </p>
+      </section>
       <h2>What the simulator does</h2>
       <ul class="features">
         <li><strong>Draw.</strong> Drag batteries, switches, NO and NC push buttons, SPDT relays, lamps and clocks onto the workbench and wire their terminals.</li>
@@ -36,6 +45,15 @@ import { track } from './track';
         }
       </ol>
       <p class="empty-editor"><a href="editor/" (click)="track('editor-empty')">Open an empty editor</a></p>
+      <h2>Example circuits explained</h2>
+      <ul class="explained">
+        <li><a href="examples/cpu-fibonacci/">An 8-bit relay computer that computes Fibonacci</a></li>
+        <li><a href="examples/alu-74181/">A 74181-style ALU bit made of relays</a></li>
+        <li><a href="examples/full-adder/">A relay full adder</a></li>
+        <li><a href="examples/counter/">A 4-bit binary counter made of relays</a></li>
+        <li><a href="examples/logic-gates/">Logic gates made of relays: AND, OR, NOR, XOR, NAND</a></li>
+        <li><a href="examples/latch-memory/">One bit of memory: a relay latch</a></li>
+      </ul>
     </main>
   `,
   styles: `
@@ -55,6 +73,13 @@ import { track } from './track';
     .step .top-action { justify-content: center; text-decoration: none; }
     .empty-editor { margin-top: 28px; font-size: 14px; }
     .empty-editor a { color: var(--accent); }
+    .featured { max-width: 720px; margin: 0 0 40px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+    .featured p { margin: 0 0 14px; color: #3c4658; font-size: 15px; line-height: 1.5; }
+    .featured-actions { display: flex; align-items: center; gap: 18px; margin: 0 !important; }
+    .featured-actions .top-action { text-decoration: none; }
+    .featured-actions a:not(.top-action) { color: var(--accent); }
+    .explained { display: grid; gap: 6px; padding-left: 20px; font-size: 15px; }
+    .explained a { color: var(--accent); }
   `,
 })
 export class Landing {
